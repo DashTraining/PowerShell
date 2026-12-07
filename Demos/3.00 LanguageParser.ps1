@@ -13,6 +13,7 @@
 [enum]::GetValues([System.Management.Automation.Language.TokenKind]) | Measure-Object
 
 ########### RUN A COMMAND IN HERE
+# TODO: Parse a fixed source string without running it. Make command history optional, and show one expected token and one intentional parse error.
 # It doesn't matter whether it works or not.
 $APIPA = '169.*'; Get-NetIPAddress -AddressFamily IPv4 -AddressState Deprecated,'Duplicate',"Invalid" |
 Where {$_.IPAddress -NotLike $APIPA}

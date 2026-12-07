@@ -18,6 +18,7 @@ class LetterCompleter : System.Management.Automation.IArgumentCompleter {
         [System.Collections.IDictionary]$fakeBoundParameters
     ) {   
         return [System.Management.Automation.CompletionResult[]]@(
+            # TODO: Provide A through Z exactly once and use wordToComplete to filter results. Verify that W and Z each produce one match.
             foreach ($l in [char[]]'ABCDEFGHIJKLMNOPQRSTUVQXYZ') {
 
                 [System.Management.Automation.CompletionResult]::new(

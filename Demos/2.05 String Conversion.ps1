@@ -7,6 +7,7 @@
 
 
 # CONVERTING STRINGS TO OTHER STRINGS
+# TODO: Mark the legacy conversion cmdlets as Windows PowerShell examples. Lead with in-memory strings and show a built-in PowerShell 7 equivalent.
 # The setup. Some strings written out to a file
 @"
 Johnathan.Doe@adatum.com

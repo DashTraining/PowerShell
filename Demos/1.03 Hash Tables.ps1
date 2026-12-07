@@ -125,6 +125,7 @@ $scores['Paul'] = 42
 $scores['Jane'] = 101
 $scores
 
+# TODO: Label the rejected string and the numeric conversion, and show both outcomes without interrupting the lesson.
 $scores['Kate'] = 'zero'
 $scores['Bob']  = 3.141592
 $scores

@@ -16,6 +16,7 @@ $HtmlResult.Content
 
 #################################################
 # JSON response
+# TODO: Add a recorded response for the core comparison and put the live requests in optional sections with consistent timeouts.
 # Validating Norwegian postal codes
 # documented here: https://developer.bring.com/api/postal-code/
 

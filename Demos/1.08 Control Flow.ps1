@@ -136,7 +136,7 @@ if ($true -or ($ComputerName.StorageDiskCapacity -gt 100GB)) {
 
 
 # in PowerShell 7 you can also do:
-($ComputerName -LIKE "*DC?") ? 'This is a DC in London' : 'Unknown Computer'
+((Read-Host -Prompt "Type a computer name") -LIKE "*DC?") ? 'This is a DC in London' : 'Unknown Computer'
 
 
 # SWITCH (also called CASE) STATEMENT

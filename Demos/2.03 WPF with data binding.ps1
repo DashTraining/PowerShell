@@ -6,6 +6,7 @@
 Add-Type -Assembly PresentationFramework
 
 # Find and load the XAML file.
+# TODO: Document Windows desktop prerequisites, validate the script-relative XAML, and use sample rows by default so the binding result is predictable.
 $XAMLFile="$(Split-Path $MyInvocation.MyCommand.Source)\2.03 WPF with data binding.xaml"
 
 # Parse and load the XAML using a .NET Class.

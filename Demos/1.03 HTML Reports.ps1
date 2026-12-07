@@ -47,6 +47,7 @@ $ServiceHtml = $ServiceList | ConvertTo-Html -Head  $style `
                                              -Title 'Basic Service Report' `
                                              -PreContent '<h2>Critical Services</h2>'
 # Output the HTML to a file
+# TODO: Initialize the first report path and give each example its own output file so learners can compare the results.
 $ServiceHtml | Out-File -FilePath $report1Path -Encoding UTF8
 
 

@@ -33,6 +33,7 @@ function Get-ServiceStartInfo {
     [string[]]$ComputerName = 'localhost'
     )
 
+    # TODO: Keep this lesson local-only or make ComputerName control the query. Verify the supported behavior and show the exported function in the help example.
     Write-Debug "Looking for service '$Name' on computer '$ComputerName'."
 
     Get-CimInstance -ClassName Win32_Service |
