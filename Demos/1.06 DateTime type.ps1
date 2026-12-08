@@ -7,8 +7,10 @@
 
 
 # DateTime creation, conversion, formatting and edge-case examples.
-# TODO: Keep intentionally incomplete syntax as a comment/string or separate exercise; incomplete code must not prevent the entire file from parsing.
-# TODO: Save and restore CurrentCulture around the culture comparison so the lesson does not change the learner's remaining session.
+
+break # from running entire script top-to-bottom.
+# These examples are to be run interactively.
+
 
 # Current date/time
 Get-Date
@@ -30,9 +32,9 @@ New-TimeSpan -Start $birthDate -End (Get-Date)
 # Add / Subtract
 Get-Date | Get-Member -MemberType Methods
 
-(Get-Date).AddHours(3)       # Three hours from now
-(get-date).Subtract(...)     # ...is difficult to use, so...
-(Get-Date).AddDays(-1)       # Yesterday
+(Get-Date).AddHours(3)                     # Three hours from now, but...
+(get-date).Subtract(new-timespan -hours 3) # ...three hours ago like this is difficult to use with Subtract, so
+(Get-Date).AddHours(-3)                     # add negative hours instead.
 
 ## Creating DateTime values
 
@@ -45,6 +47,17 @@ Get-Date | Get-Member -MemberType Methods
 # Simple short-date cast (culture sensitive!)
 [datetime]"4/01/2019"                   # Interpreted using current culture
 
+### Culture-sensitive parsing examples
+# Is 02/10/2018 February 10 or October 2? Pass the culture to Parse()
+# to control how it reads the input without changing the session culture.
+$dateText = '02/10/2018'
+$ukDate = [datetime]::Parse($dateText, [cultureinfo]::GetCultureInfo('en-GB'))
+$usDate = [datetime]::Parse($dateText, [cultureinfo]::GetCultureInfo('en-US'))
+
+# Display both dates in the same year-month-day format for comparison.
+"en-GB: $($ukDate.ToString('yyyy-MM-dd', [cultureinfo]::InvariantCulture))" # 2018-10-02
+"en-US: $($usDate.ToString('yyyy-MM-dd', [cultureinfo]::InvariantCulture))" # 2018-02-10
+
 # [ADVANCED] Construct from components (Year,Month,Day[,Hour,Minute,Second])
 [datetime]::new(2023,6,8)               # 2023-06-08 00:00:00
 [datetime]::new(2023,6,8,14,30,0)       # 2023-06-08 14:30:00
@@ -56,13 +69,6 @@ Get-Date | Get-Member -MemberType Methods
 # [ADVANCED] TryParse avoids exceptions and returns success boolean
 $dtRef = [ref]$null
 if ([datetime]::TryParse('02/10/2018',[ref]$dtRef)) { $dtRef.Value } else { 'Parse failed' }
-
-### Culture-sensitive parsing examples
-# Ambiguous format: is 02/10/2018 Feb 10 or Oct 2? Depends on culture
-[System.Threading.Thread]::CurrentThread.CurrentCulture = 'en-GB'
-[datetime]'02/10/2018'                   # UK => 2 Oct 2018
-[System.Threading.Thread]::CurrentThread.CurrentCulture = 'en-US'
-[datetime]'02/10/2018'                   # US => Feb 10 2018
 
 ## Writing DateTime values
 
@@ -90,10 +96,13 @@ $utc   # Local time converted to UTC (loses original zone info)
 ### DateTimeKind and conversions
 $t1 = [datetime]::new(2026,1,1)
 $t1.Kind                                 # Unspecified by default
+# SpecifyKind() changes how the value is labeled. It keeps the same clock
+# reading and ticks. Use ToUniversalTime() to convert a known local time to UTC.
 $t2 = [datetime]::SpecifyKind($t1,[System.DateTimeKind]::Utc)
 $t2.Kind                                 # Now it's Utc
 $t3 = [datetime]::SpecifyKind($t1,[System.DateTimeKind]::Local)
 $t3.Kind                                 # Now it's Local
+$t1.Ticks -eq $t2.Ticks -and $t1.Ticks -eq $t3.Ticks # True
 
 ### Unix epoch conversions
 [DateTimeOffset]::FromUnixTimeSeconds(0).UtcDateTime   # 1970-01-01 UTC
@@ -104,13 +113,13 @@ $now.Ticks                               # 100-nanosecond ticks since 0001-01-01
 
 # FileTime, Common in Windows API, uses a similar tick count but starts at 1601-01-01 UTC.
 $fileTime = 132537600000000000
-[datetime]::FromFileTimeUtc($fileTime)   # 2020-01-01 00:00:00 UTC
-[datetime]::FromFileTimeUtc($fileTime).ToFileTimeUtc()  # round-trip back to FILETIME ticks
+[datetime]::FromFileTimeUtc($fileTime)   # 2020-12-30 00:00:00 UTC
+(Get-Date).ToFileTimeUtc()               # conerting to FILETIME ticks
 
 # Parse WMI-style date/time strings
+# Works only in Windows PowerShell
 $bios = Get-WMIObject Win32_BIOS
 $bios.ReleaseDate                        # Raw WMI datetime string
-# available up to PowerShell 5.1
 $bios | gm -MemberType Methods
 $bios.ConvertToDateTime($bios.ReleaseDate)
 # better: use .NET helper available in all versions
@@ -133,8 +142,8 @@ try {
 }
 
 ### [ADVANCED] Daylight Saving Time
-# When clocks fall back, the same local wall-clock time can occur twice.
-# A plain local DateTime has no offset, so 2023-11-05 01:30:00 is ambiguous.
+# In US Eastern time (America/New_York), clocks fell back on 2023-11-05.
+# The wall-clock time 01:30 occurred twice, first in EDT and then in EST.
 $ambiguousLocal = [datetime]::Parse('2023-11-05 01:30:00')
 Write-Host "Ambiguous local DateTime: $ambiguousLocal"
 # so...
@@ -151,12 +160,13 @@ Write-Host "Second occurrence → UTC: $($secondOccurrence.UtcDateTime)"
 [datetime]::IsLeapYear(2026)   # False for 2026
 
 ### Round up to 15 minutes
-$now       = Get-Date
-$now       = $now.AddSeconds(-($now.Second)) # reset seconds to zero
-$interval  = 15
-$remainder = $now.Minute % $interval
+$now = Get-Date
+$intervalTicks = [timespan]::FromMinutes(15).Ticks
+# Keep seconds and fractional seconds in the calculation. For example,
+# 12:15:00 stays put, but 12:15:00.001 rounds up to 12:30:00.
+$remainder = $now.Ticks % $intervalTicks
 if ($remainder -ne 0) {
-    $now.AddMinutes($interval - $remainder)
+    $now.AddTicks($intervalTicks - $remainder)
 } else {
     $now
 }
