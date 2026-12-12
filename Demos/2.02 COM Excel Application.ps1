@@ -8,13 +8,30 @@
 
 # Demonstration of using complex COM interaction.
 # Runs the Excel application (must be installed) and enters some data into spreadsheet.
-# TODO: Parameterize the T:\ output path and wrap Excel workbook/application COM objects in try/finally cleanup so failed or interrupted demos do not leave Excel running.
+# TODO: Wrap Excel workbook/application COM objects in try/finally cleanup so failed or interrupted demos do not leave Excel running.
 # Documentation:
 # https://docs.microsoft.com/en-us/office/vba/api/overview/excel/object-model
 
 #Requires -Modules Pscx
 # Requires the Out-Clipboard cmdlet from the PowerShell Community Extensions
 # https://github.com/Pscx/Pscx
+
+$DemoFolder = Read-Host 'Folder for demo files (press Enter for current location)'
+if ([string]::IsNullOrWhiteSpace($DemoFolder)) {
+    $DemoFolder = '.'
+    Write-Host "No folder entered. Using current location: $((Get-Location).Path)"
+}
+
+try {
+    $DemoFolder = Get-Item -LiteralPath $DemoFolder -ErrorAction Stop
+    if ($DemoFolder -isnot [System.IO.DirectoryInfo]) {
+        throw 'Select an existing filesystem folder.'
+    }
+    $DemoFolder = $DemoFolder.FullName
+} catch {
+    Write-Error "Invalid demo folder: $_"
+    return
+}
 
 
 # Create the Excel object. This launches the application in the background.
@@ -66,4 +83,4 @@ $Chart.HasLegend = $false
 $Chart.ChartType = [Microsoft.Office.Interop.Excel.XLChartType]-4100
 
 # Save the chart as a file
-$Chart.Export('T:\MemChart.jpg')
+$Chart.Export((Join-Path $DemoFolder 'MemChart.jpg'))
