@@ -10,14 +10,14 @@
 - script scope
 - function scope
 - scriptblock scope
+- remoting scope
 #>
 
-# TODO: Add a deterministic local substitute for the remoting section and make the required pre-existing global variable part of explicit setup/cleanup.
 
 # This demo expects a variable to already exist in the global scope.
-if (-not (Get-Variable -Name GreetingText -Scope Global -ErrorAction SilentlyContinue)) {
-    Write-Warning 'This demo expects $Greeting already exists. Set it and rerun the script.'
-    Write-Host    'Also, consider stepping through the script in debug mode.' -f DarkGray
+if (-not (Get-Variable -Name Greeting -Scope Global -ErrorAction SilentlyContinue)) {
+    Write-Warning 'This demo expects [string]$Greeting already exists. Set its value and rerun the script.'
+    Write-Host    'ALSO:    Consider stepping through the script in debug mode.' -f DarkGray
     return
 }
 
@@ -89,6 +89,7 @@ Write-Host "Finally back in the script, it is:   $Greeting" -f Black -b Cyan
 
 
 # 4. REMOTING SCOPE
+# This demo requires a remote computer with PS remoting enabled that is reachable over the network.
 
 # Get computer name and perform connectivity test. May still not work looping back onto localhost!
 $Computer = Read-Host -Prompt 'Enter remote computer to connect to (may not work onto localhost)'
