@@ -8,19 +8,31 @@
 # Simple HTML report examples
 # Shows four complexity levels of HTML generation using ConvertTo-Html and inline styling.
 
-# TODO: Default report output to a temporary or $PSScriptRoot-based folder and show the generated path so every learner can run the example unchanged.
-# Edit this for your environment
-$ReportLocation = 'T:\'
-
-
-
-# Ensure the output folder exists
-if (-not (Test-Path -Path $ReportLocation)) {
-    Write-Error "Output location '$ReportLocation' does not exist. Please create it or change the path."
-    exit
-} else {
-    $ReportPath = Join-Path $ReportLocation 'report.html'
+$ReportLocation = Read-Host 'Report folder (Enter for current folder; e.g. .. or $env:TEMP)'
+if ([string]::IsNullOrWhiteSpace($ReportLocation)) {
+    $ReportLocation = '.'
 }
+
+$ReportLocation = [regex]::Replace($ReportLocation, '\$(?:env:([\w]+)|\{env:([\w]+)\})', {
+    param($match)
+    $name = if ($match.Groups[1].Success) { $match.Groups[1].Value } else { $match.Groups[2].Value }
+    $value = [Environment]::GetEnvironmentVariable($name)
+    if ($null -eq $value) { throw "Environment variable '$name' is not defined." }
+    $value
+})
+$ReportLocation = [Environment]::ExpandEnvironmentVariables($ReportLocation)
+
+try {
+    $ReportLocation = Get-Item -LiteralPath $ReportLocation -ErrorAction Stop
+    if (-not $ReportLocation.PSIsContainer -or $ReportLocation.PSProvider.Name -ne 'FileSystem') {
+        throw 'The output location must be a filesystem folder.'
+    }
+    $ReportLocation = $ReportLocation.FullName
+} catch {
+    Write-Error "Invalid report folder: $_"
+    return
+}
+Write-Host "Reports will be saved in: $ReportLocation"
 
 
 # Inline CSS for styling the report
@@ -47,8 +59,8 @@ $ServiceHtml = $ServiceList | ConvertTo-Html -Head  $style `
                                              -Title 'Basic Service Report' `
                                              -PreContent '<h2>Critical Services</h2>'
 # Output the HTML to a file
-# TODO: Initialize the first report path and give each example its own output file so learners can compare the results.
-$ServiceHtml | Out-File -FilePath $report1Path -Encoding UTF8
+$ServiceHtml | Out-File -FilePath (Join-Path $ReportLocation 'report-1-basic.html') -Encoding UTF8
+Write-Host "Created $(Join-Path $ReportLocation 'report-1-basic.html')"
 
 
 
@@ -76,7 +88,8 @@ $ServiceHtml = $ServiceList | ConvertTo-Html -Head  $style `
 # Add CSS classes to rows based on service status
 $ServiceHtml = $ServiceHtml | ForEach-Object { Add-RowClass -HtmlLine $_ }
 # Output to a file
-$ServiceHtml | Out-File -FilePath $ReportPath -Encoding UTF8
+$ServiceHtml | Out-File -FilePath (Join-Path $ReportLocation 'report-2-color.html') -Encoding UTF8
+Write-Host "Created $(Join-Path $ReportLocation 'report-2-color.html')"
 
 
 
@@ -101,7 +114,8 @@ $ReportHtml = ConvertTo-Html -Head  $style `
                                      $ServiceFragment +
                                      $ProcessFragment )
 # Output to a file
-$ReportHtml | Set-Content -Path $ReportPath -Encoding UTF8
+$ReportHtml | Set-Content -Path (Join-Path $ReportLocation 'report-3-multisection.html') -Encoding UTF8
+Write-Host "Created $(Join-Path $ReportLocation 'report-3-multisection.html')"
 
 
 
@@ -135,7 +149,8 @@ $ReportHtml = ConvertTo-Html -Head $style `
                                     $ServiceFragment +
                                     $ProcessFragment )
 # Output to a file
-$ReportHtml | Set-Content -Path $ReportPath -Encoding UTF8
+$ReportHtml | Set-Content -Path (Join-Path $ReportLocation 'report-4-template.html') -Encoding UTF8
+Write-Host "Created $(Join-Path $ReportLocation 'report-4-template.html')"
 
 
 
@@ -164,4 +179,5 @@ New-HTML -TitleText 'Service Report via PSWriteHTML' {
     # Process table
     New-HTMLSection -HeaderText "Critical Processes" -CanCollapse {
         New-HTMLTable -DataTable $ProcessList -PagingStyle simple -SearchPane }
-} -FilePath $ReportPath
+} -FilePath (Join-Path $ReportLocation 'report-5-pswritehtml.html')
+Write-Host "Created $(Join-Path $ReportLocation 'report-5-pswritehtml.html')"
