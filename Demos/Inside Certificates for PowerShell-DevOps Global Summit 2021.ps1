@@ -1,5 +1,5 @@
 ﻿#
-#        _| _ __|_           Script:  'Inside Certificates.ps1' 
+#        _| _ __|_           Script:  'Inside Certificates.ps1'
 #       (_|(_|_)| ) .        Author:  Paul 'Dash' Wojcicki-Jarocki
 #      t r a i n i n g       Contact: paul@dash.training
 #                            Created: 2021-03-31
@@ -8,11 +8,7 @@
 
 # created for the PowerShell + DevOps Global Summit 2021
 # session entitled Inside Certificates
-# TODO: Split this conference runbook into focused, independently runnable labs with explicit Windows/admin prerequisites and deterministic fixtures.
-# TODO: Replace personal drives/domains and guard certificate-store, WSMan, firewall, IIS, Azure, and module-install changes with ShouldProcess plus cleanup/rollback instructions.
-
 break # Don't run top-to-bottom!
-
 
 
 # DATA-IN-USE
@@ -127,7 +123,7 @@ cls
 $Cert1 = Get-ChildItem Cert:\CurrentUser\My\* |
          Where-Object Subject -like "CN=Paul Dash*"
 
-$Cert1 | 
+$Cert1 |
 Select-Object Subject,
               @{N='PublicKey';
                 E={([BitConverter]::ToString(
@@ -203,7 +199,7 @@ $Key3.Create()
 
 # Specify the subject
 $Subject           = 'GrayDayCafe.test'
-$DistinguishedName = New-Object -ComObject "X509Enrollment.CX500DistinguishedName.1"  
+$DistinguishedName = New-Object -ComObject "X509Enrollment.CX500DistinguishedName.1"
 $DistinguishedName.Encode("CN=$Subject", 0)
 
 # Create the certificate request (that would get sent to a CA)
@@ -364,7 +360,7 @@ Get-WebBinding
 # ACME CERTIFICATE REQUEST
 # FOR AZURE APPSERVICE
 ###############################################################################
-# Let's Encrypt, a non-profit Certification Authority has a list of 
+# Let's Encrypt, a non-profit Certification Authority has a list of
 # ACME (RFC8555) protocol clients https://letsencrypt.org/docs/client-options/
 # including PowerShell modules
 
@@ -398,7 +394,7 @@ $Key6Password = ([pscredential]::new('PFX',$Cert6.PfxPass).GetNetworkCredential(
 
 # Nothing left to look at in DNS!
 # The record used to validate domain ownership has been cleaned up for us
-Get-AzDnsRecordSet -ResourceGroupName Demo -ZoneName test.graydaycafe.com 
+Get-AzDnsRecordSet -ResourceGroupName Demo -ZoneName test.graydaycafe.com
 
 # Add binding to Custom Domain Name
 New-AzWebAppSSLBinding -WebAppName 'graydaycafe' `
@@ -453,8 +449,8 @@ $Cert7 = Get-ChildItem Cert:\ -Recurse -CodeSigningCert |
          Where-Object NotAfter -gt (Get-Date)
 
 # Important settings of a code-signing certificate
-$Cert7 | 
-Select-Object Subject,              
+$Cert7 |
+Select-Object Subject,
               @{N='KeyUsage';
                 E={([System.Security.Cryptography.AsnEncodedData]::new(
                     $_.Extensions['2.5.29.15'].Oid,
