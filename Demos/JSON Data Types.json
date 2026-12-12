@@ -1,0 +1,17 @@
+﻿{
+  "name":"Adam Fuller",
+
+  "middlename":null,
+
+  "age":38,
+
+  "manager":true,
+
+  "employees":[ "Thomas Hanson Jr.", "Doug Penhall", "Judy Hoffs" ],
+
+  "address": {
+    "streetAddress": "21 Jump Street",
+    "city": "Metropolis",
+    "postalCode": "98199"
+  }
+}
