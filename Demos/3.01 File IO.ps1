@@ -6,33 +6,51 @@
 #       T  R  A  I  N  I  N  G
 
 # File and folder input/output examples, including dialogs, metadata inspection, and streaming I/O
-# TODO: Run all writes inside a dedicated temporary lesson folder and clean it up; avoid reading and overwriting the same file in one pipeline.
+
+$DemoFolder = Read-Host 'Folder for demo files (press Enter for current location)'
+if ([string]::IsNullOrWhiteSpace($DemoFolder)) {
+    $DemoFolder = '.'
+    Write-Host "No folder entered. Using current location: $((Get-Location).Path)"
+}
+
+try {
+    $DemoFolder = Get-Item -LiteralPath $DemoFolder -ErrorAction Stop
+    if ($DemoFolder -isnot [System.IO.DirectoryInfo]) {
+        throw 'Select an existing filesystem folder.'
+    }
+    $DemoFolder = $DemoFolder.FullName
+} catch {
+    Write-Error "Invalid demo folder: $_"
+    return
+}
+
+$DemoFile = Join-Path $DemoFolder 'demo-file-io.txt'
 
 
 ## Basics
 
 # File write
-Set-Content -Path '.\demo-file-io.txt' -Value 'Hello world' -Encoding UTF8
-Add-Content -Path '.\demo-file-io.txt' -Value 'Second line'
-'Third line' | Out-File -FilePath '.\demo-file-io.txt' -Encoding UTF8
+Set-Content -Path $DemoFile -Value 'Hello world' -Encoding UTF8
+Add-Content -Path $DemoFile -Value 'Second line'
+'Third line' | Out-File -FilePath $DemoFile -Encoding UTF8
 
 # File read
-Get-Content -Path '.\demo-file-io.txt'
+Get-Content -Path $DemoFile
 
 ## Efficient
 
 # File read as a single string
-$rawText = Get-Content -Path '.\demo-file-io.txt' -Raw -Encoding UTF8
+$rawText = Get-Content -Path $DemoFile -Raw -Encoding UTF8
 Write-Host "Raw text length: $($rawText.Length)"
 
 # Batch processing read with ReadCount
-Get-Content -Path '.\demo-file-io.txt' -ReadCount 2 | ForEach-Object {
+Get-Content -Path $DemoFile -ReadCount 2 | ForEach-Object {
     Write-Host 'Batch:'
     $_
 }
 
 ## File write as stream with .NET
-$streamFile = '.\demo-stream.txt'
+$streamFile = Join-Path $DemoFolder 'demo-stream.txt'
 $writer = [System.IO.StreamWriter]::new($streamFile, $false, [System.Text.Encoding]::UTF8)
 $writer.WriteLine('Stream line 1')
 $writer.WriteLine('Stream line 2')
@@ -60,8 +78,9 @@ function Open-Something {
 }
 
 # Problematic locking your own file :(
-'This is a test.' | Out-File test.txt -NoClobber
-Get-Content .\test.txt | Set-Content .\test.txt -Encoding utf8
+$LockFile = Join-Path $DemoFolder 'test.txt'
+'This is a test.' | Out-File $LockFile -NoClobber
+Get-Content $LockFile | Set-Content $LockFile -Encoding utf8
 
 ## System Dialogs
 
