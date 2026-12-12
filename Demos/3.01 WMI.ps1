@@ -5,9 +5,7 @@
 #
 
 
-# More advanced WMI / CIM examples with classes that are slow, surprising, or awkward.
-# TODO: Mark Windows PowerShell-only WMI commands clearly and lead with CIM equivalents for PowerShell 7 learners.
-# TODO: Put event subscriptions and session resources behind try/finally cleanup so partial execution and Ctrl+C leave no registrations behind.
+# More advanced WMI / CIM examples with repository classes that are slow, surprising, or awkward.
 
 
 ### 1. Software inventory: avoid Win32_Product
@@ -24,17 +22,21 @@ Get-ChildItem -Path HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall |
 
 ### 2. Weird but useful: method-only registry provider
 
-# StdRegProv is unusual because to use it, you need to call methods instead of just reading instances.
-$registryClass = Get-CimClass -Namespace root\default -ClassName StdRegProv
-$registryClass.CimClassMethods.Keys
+# StdRegProv is unusual because it does not have instances like normal classes.
+Get-CimInstance -ClassName StdRegProv -Namespace root/default
 
-# Read the ProgramFilesDir value from HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion.
+# To use it, you need to call methods instead of just reading instances.
+$registryClass = Get-CimClass -Namespace root/default -ClassName StdRegProv
+$registryClass.CimClassMethods
+$registryClass.CimClassMethods | Where-Object Name -eq 'GetStringValue'
+$registryClass.CimClassMethods['GetStringValue'].Parameters
+
 $registryArgs = @{
     hDefKey     = [uint32]2147483650 # HKEY_LOCAL_MACHINE
     sSubKeyName = 'SOFTWARE\Microsoft\Windows\CurrentVersion'
     sValueName  = 'ProgramFilesDir'
 }
-Invoke-CimMethod -Namespace root\default -ClassName StdRegProv -MethodName GetStringValue -Arguments $registryArgs
+Invoke-CimMethod -Namespace root/default -ClassName StdRegProv -MethodName GetStringValue -Arguments $registryArgs
 
 
 ### 3. Easy to misuse: Win32_NTLogEvent
@@ -48,7 +50,7 @@ Get-WinEvent -FilterHashtable @{LogName = 'System'; Level = 2} |
     Select-Object -First 5 ProviderName, Id, TimeCreated, Message
 
 
-### 4. Good WinRM / CIM-only conversation: MSFT_NetFirewallRule
+### 4. Repository vs Cmdlets
 
 # While cmdlets are sometimes just wrappers around WMI/CIM, like for firewall rules...
 Get-CimInstance -Namespace root/StandardCimv2 -ClassName MSFT_NetFirewallRule |
@@ -85,7 +87,7 @@ $adapter = Get-CimInstance -ClassName Win32_NetworkAdapter -Filter "NetEnabled =
     Select-Object -First 1
 
 # IPAddress is null here
-$adapter | Select-Object Name, DeviceID, IPAddress
+$adapter | Select-Object Name, DeviceID, *Address*
 
 # But we can get the associated network adapter settings, which include IP information.
 Get-CimAssociatedInstance -InputObject $adapter -Association Win32_NetworkAdapterSetting |
