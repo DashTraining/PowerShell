@@ -125,10 +125,9 @@ $scores['Paul'] = 42
 $scores['Jane'] = 101
 $scores
 
-# TODO: Label the rejected string and the numeric conversion, and show both outcomes without interrupting the lesson.
-$scores['Kate'] = 'zero'
-$scores['Bob']  = 3.141592
-$scores
+$scores['Kate'] = 'zero'   # will fail as value is not of type [int]
+$scores['Bob']  = 3.141592 # will succeed, but...
+$scores                    # ...value will be converted to [int]
 
 
 # 11. Case sensitivity
