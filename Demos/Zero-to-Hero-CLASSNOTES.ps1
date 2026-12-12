@@ -1,5 +1,5 @@
 ﻿#
-#        _| _ __|_           Script:  'Zero-to-Hero-CLASSNOTES.ps1' 
+#        _| _ __|_           Script:  'Zero-to-Hero-CLASSNOTES.ps1'
 #       (_|(_|_)| ) .        Author:  Paul 'Dash'
 #      t r a i n i n g       Contact: paul@dash.training
 #                            Created: 2019-03-13
@@ -8,9 +8,6 @@
 
 # CLASS NOTES
 # from my "Zero to Hero" 1-day training
-# TODO: Turn the monolithic instructor runbook into timed, independently runnable chapters with setup, expected output, exercises, and reset steps.
-# TODO: Replace C:/S:/T:/X:, live remoting, and legacy WMI/EventLog assumptions with portable fixtures or clearly labelled optional Windows labs.
-
 break # so whole thing won't run if you press F5 on this file!
 
 
@@ -52,7 +49,7 @@ Find-Module -Name *WSUS* # looks at the PowerShellGallery.com repository
 
 ########### Review of Lab Exercise 1
 
-get-help Get-EventLog 
+get-help Get-EventLog
 
 Set-Service -?
 
@@ -257,15 +254,15 @@ $emptyHashTable = @{}
 ########### FLOW CONTROL
 
 # FOR loop to count 1 to 10
-for ($i = 1; $i -le 10; $i++) { 
-    $i   
+for ($i = 1; $i -le 10; $i++) {
+    $i
 }
 
 # same thing with a DO..WHILE loop
 $i = 1
 do {
     $i
-    $i++    
+    $i++
 } while ($i -le 10)
 
 # but while loops don't tend to use counters
