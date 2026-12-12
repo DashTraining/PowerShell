@@ -8,10 +8,11 @@
 
 # Demonstration of using complex COM interaction.
 # Runs the Excel application (must be installed) and enters some data into spreadsheet.
-# TODO: Wrap Excel workbook/application COM objects in try/finally cleanup so failed or interrupted demos do not leave Excel running.
+
 # Documentation:
 # https://docs.microsoft.com/en-us/office/vba/api/overview/excel/object-model
 
+#region Setup
 #Requires -Modules Pscx
 # Requires the Out-Clipboard cmdlet from the PowerShell Community Extensions
 # https://github.com/Pscx/Pscx
@@ -32,6 +33,7 @@ try {
     Write-Error "Invalid demo folder: $_"
     return
 }
+#endregion
 
 
 # Create the Excel object. This launches the application in the background.
