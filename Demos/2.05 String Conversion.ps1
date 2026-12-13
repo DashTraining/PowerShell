@@ -1,5 +1,5 @@
 ﻿#
-#        _| _ __|_           Script:  '2.05 String Conversion.ps1' 
+#        _| _ __|_           Script:  '2.05 String Conversion.ps1'
 #       (_|(_|_)| ) .        Author:  Paul 'Dash'
 #      t r a i n i n g       Contact: paul@dash.training
 #                            Created: 2020-02-12
@@ -7,7 +7,7 @@
 
 
 # CONVERTING STRINGS TO OTHER STRINGS
-# TODO: Mark the legacy conversion cmdlets as Windows PowerShell examples. Lead with in-memory strings and show a built-in PowerShell 7 equivalent.
+# Convert-String is a Windows PowerShell 5.1 cmdlet; it is not included in PowerShell 7.
 # The setup. Some strings written out to a file
 @"
 Johnathan.Doe@adatum.com
@@ -23,7 +23,7 @@ Get-Content .\emails.txt
 
 # First attempt
 Get-Content .\emails.txt |
-Convert-String -Example "First.Last@domain.com=Last,First" 
+Convert-String -Example "First.Last@domain.com=Last,First"
 
 # Almost. This didn't find the last entry.
 # Possibly because it had a much longer domain extension.
@@ -35,7 +35,16 @@ ConvertFrom-Csv -Header 'Last','First'
 
 
 
+# PowerShell 7: rearrange names in this First.Last@domain sample using a regular expression.
+Get-Content .\emails.txt |
+ForEach-Object { $_ -replace '^([^@.]+)\.([^@.]+)@[^@]+$', '$2,$1' } |
+ConvertFrom-Csv -Header 'Last','First'
+
+
+
 # CONVERTING STRINGS TO OBJECTS
+# ConvertFrom-String is a Windows PowerShell 5.1 cmdlet; it is not included in PowerShell 7.
+
 # The setup:
 $netstat = netstat
 
@@ -48,5 +57,15 @@ $netstat = netstat
 ($netstat[4..($netstat.Length-1)]).trim() |
 ConvertFrom-String  -PropertyNames Protocol,TO,FROM,State
 
-# ...or you can just use this, as Bror said ;)
+
+
+# PowerShell 7: split TCP and UDP rows on whitespace and assign the fields to objects.
+$netstat | Where-Object { $_ -match '^\s*(TCP|UDP)\s+' } | ForEach-Object {
+	$protocol, $to, $from, $state = $_.Trim() -split '\s+', 4
+	[pscustomobject]@{ Protocol = $protocol; TO = $to; FROM = $from; State = $state }
+}
+
+
+
+# ...or you can just use this PowerShell cmdlet (as Bror pointed out)
 Get-NetTCPConnection -State Established,SynSent
