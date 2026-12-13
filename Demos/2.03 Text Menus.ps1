@@ -68,29 +68,41 @@ while ($Choice -ne 'Q') {
 # A better menu system that works across different host applications
 #################################################
 Clear-Host
+# Why this is "better" than a raw ReadKey menu:
+# - PromptForChoice works in every host, no manual screen drawing or key parsing
+# - Arrow-key navigation, mnemonic keys (& letters), and a default selection come for free
+# - Pressing ? shows the HelpMessage of each item automatically
 
-# Build the menu
-$MenuItems = @()
+# Build the menu.
+# Each entry is a ChoiceDescription: the first argument is the visible label
+# (& marks the mnemonic key), HelpMessage is the text shown when the user presses ?
+$a = [System.Management.Automation.Host.ChoiceDescription]::new("&Service info")
+$a.HelpMessage = "Get running services"
 
-    $a = [System.Management.Automation.Host.ChoiceDescription]::new("&Service info")
-    $a.HelpMessage = "Get running services"
+$b = [System.Management.Automation.Host.ChoiceDescription]::new("&Process info")
+$b.HelpMessage = "Get running processes"
 
-    $b = [System.Management.Automation.Host.ChoiceDescription]::new("&Process info")
-    $b.HelpMessage = "Get running processes"
+$c = [System.Management.Automation.Host.ChoiceDescription]::new("&Volume info")
+$c.HelpMessage = "Get disk volumes"
 
-    $c = [System.Management.Automation.Host.ChoiceDescription]::new("&Volume info")
-    $c.HelpMessage = "Get disk volumes"
-
-    $q = [System.Management.Automation.Host.ChoiceDescription]::new("&Quit")
+$q = [System.Management.Automation.Host.ChoiceDescription]::new("&Quit")
+$q.HelpMessage = "Exit the menu"
 
 $Title       = 'Diagnostic Tools'
-$Instruction = 'Select a task from the list below.'
+$Instruction = 'Select a task from the list below. Press ? for help.'
 $MenuItems   = $a,$b,$c,$q
-$DefaultItem = 3
+$DefaultItem = 3   # Quit is the default, so an accidental Enter is safe
 
-# Calling the universal PromptForChoice method
+# Calling the universal PromptForChoice method.
+# It returns a zero-based integer: the index of the selected item in $MenuItems.
 $Choice = $Host.UI.PromptForChoice($Title, $Instruction, $MenuItems, $DefaultItem)
 
-# The rest of the logic can be implemented as in the above Foreach loop
-# based on the value that is stored in $Choice
-Write-Host "The output is $Choice"
+Write-Information "You chose option number $Choice"
+
+# Dispatch the selection
+switch ($Choice) {
+    0 { Get-Service | Select-Object -First 5 }
+    1 { Get-Process | Select-Object -First 5 }
+    2 { Get-Volume }
+    3 { 'Goodbye!' }
+}
