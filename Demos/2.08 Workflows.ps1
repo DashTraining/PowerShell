@@ -6,9 +6,10 @@
 #
 
 
+# PowerShell Workflow is legacy Windows PowerShell 5.1 content; it is not supported in PowerShell 7.
+# Run the PowerShell 7 comparison below as a selected block in a PowerShell 7 session.
 
-# TODO: Label this as Windows PowerShell 5.1-only legacy content and provide a current PowerShell 7 comparison using ForEach-Object -Parallel or thread jobs.
-# TODO: Add setup/cleanup for suspended workflow jobs so the demo is repeatable and does not leave jobs behind.
+
 # PARALLELISM
 #################################################
 workflow ParallelDemo {
@@ -21,8 +22,22 @@ workflow ParallelDemo {
 ParallelDemo # notice how objects will be returned in a mixed order
 
 
+# PowerShell 7:
+# ForEach-Object -Parallel can run the two commands concurrently in separate runspaces
+# but does not provide workflow suspension or persistence.
+if ($PSVersionTable.PSVersion.Major -ge 7) {
+    'Service', 'Process' | ForEach-Object -Parallel {
+        switch ($_) {
+            'Service' { Get-Service }
+            'Process' { Get-Process }
+        }
+    } -ThrottleLimit 2
+}
+
+
 # SUSPENDING
 #################################################
+
 workflow SuspendDemo {
     sequence {
         Get-Service -Name spooler
@@ -34,13 +49,17 @@ workflow SuspendDemo {
 SuspendDemo # workflow suspends in middle of execution
             # so the Get-Service output is returned
             # along with an object that represents a JOB...
+
 # ...which you can list
 Get-Job -Newest 1 -OutVariable WorkflowJob
+
 # you can also resume running from the point where it was suspended
 Resume-Job -Job $WorkflowJob
 Get-Job -Id $WorkflowJob.Id
+
 # to get the result, you have to ask for it
-Receive-Job -Id $WorkflowJob.Id
+Receive-Job -Id $WorkflowJob.Id -Wait
+
 
 
 # NOT WITHOUT PROBLEMS
@@ -76,3 +95,10 @@ workflow ScopeDemo {
 }
 ScopeDemo
 # But at this point you may just be better off running the whole thing as a remote PowerShell script
+
+
+
+# CLEANUP
+#################################################
+# Remove the demo job after inspecting its results. If interrupted, run this cleanup manually.
+Remove-Job -name SuspendDemo,ScopeDemo -Force
