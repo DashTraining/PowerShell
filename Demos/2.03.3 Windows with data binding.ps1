@@ -7,15 +7,15 @@
 
 # Demonstration of creating a GUI with Windows Presentation Framework.
 
-# Window contains a grid populated with a list of services, displaying name and status.
+# Lesson 3: bind a WPF DataGrid to live service objects and display their name and status.
 # Requires Windows with an interactive desktop, WPF, and PowerShell running in STA mode.
 # Run this script as a file so $PSScriptRoot locates the companion XAML file.
 
 # Import the WPF assemblies
-Add-Type -Assembly PresentationFramework
+Add-Type -AssemblyName PresentationFramework
 
 # Find the XAML file.
-$XAMLFile = Join-Path -Path $PSScriptRoot -ChildPath '2.03 WPF with data binding.xaml' -Resolve -ErrorAction Stop
+$XAMLFile = Join-Path -Path $PSScriptRoot -ChildPath '2.03.3 Windows with data binding.xaml' -Resolve -ErrorAction Stop
 
 # Parse and load the XAML using a .NET Class.
 $GridWindow = [Windows.Markup.XamlReader]::Load(
@@ -27,9 +27,9 @@ $GridWindow = [Windows.Markup.XamlReader]::Load(
 # Retrieve dataset for the grid.
 $services = Get-Service | Select-Object Name, Status
 
-# The XAML binds ItemsSource to the dynamic resource named 'Services'.
-# Assigning the service data to that same resource name supplies the grid's rows.
-$GridWindow.Resources["Services"] = $services
+# The DataGrid's {Binding} expression reads its item source from the window DataContext.
+# Get-Service is intentionally live: available services and statuses vary by Windows host.
+$GridWindow.DataContext = $services
 
 # Display the window.
-$GridWindow.ShowDialog()
+[void]$GridWindow.ShowDialog()

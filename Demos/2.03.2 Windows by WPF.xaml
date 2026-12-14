@@ -1,0 +1,18 @@
+﻿<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="WPF Greeting" Width="360" Height="150"
+        WindowStartupLocation="CenterScreen">
+    <Grid Margin="12">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <TextBox x:Name="nameInput" Grid.Row="0" Grid.Column="0" Margin="0,0,8,8" Text="PowerShell" />
+        <Button x:Name="greetButton" Grid.Row="0" Grid.Column="1" Padding="12,4" Margin="0,0,0,8" Content="Greet" />
+        <TextBlock x:Name="messageLabel" Grid.Row="1" Grid.ColumnSpan="2" Margin="0,4,0,0" Text="Type a name and click Greet." />
+    </Grid>
+</Window>

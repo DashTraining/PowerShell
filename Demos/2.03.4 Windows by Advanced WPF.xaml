@@ -1,0 +1,21 @@
+<Window xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation'
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:system="clr-namespace:System;assembly=mscorlib"
+        WindowStyle='None' AllowsTransparency='True'
+        Topmost='True' Background="Transparent"  ShowInTaskbar='True'
+        SizeToContent='WidthAndHeight' WindowStartupLocation='CenterOwner' >
+   <Window.Resources>
+      <system:String x:Key="Time">12:34.56</system:String>
+   </Window.Resources>
+
+      <Label Content="{DynamicResource Time}" FontFamily="Impact, Arial" FontWeight="800" FontSize="2in" >
+         <Label.Foreground>
+            <LinearGradientBrush>
+               <GradientStop Color="#99064A82" Offset="1"/>
+               <GradientStop Color="#FF6797BF" Offset="0.5"/>
+               <GradientStop Color="#CCD4DBE1" Offset="0"/>
+            </LinearGradientBrush>
+         </Label.Foreground>
+      </Label>
+   
+</Window>
