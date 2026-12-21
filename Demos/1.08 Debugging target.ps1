@@ -1,6 +1,6 @@
 #           _          _
 #        __| |____ ___| |__
-#       / _  |__  / __| '_ \           Script: 'Demo - Debugging target.ps1'
+#       / _  |__  / __| '_ \           Script: '1.08 Debugging target.ps1'
 #      | (_| |(_| \__ \ | | |          Author: Paul 'Dash'
 #       \__,_\__,_|___/_| |_(_)        E-mail: paul@dash.training
 #       T  R  A  I  N  I  N  G
