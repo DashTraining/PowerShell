@@ -1,5 +1,14 @@
 #Requires -Version 5.1
 
+#           _          _
+#        __| |____ ___| |__
+#       / _  |__  / __| '_ \           Script: '2.03.4 Windows by Advanced WPF.ps1'
+#      | (_| |(_| \__ \ | | |          Author: Paul 'Dash'
+#       \__,_\__,_|___/_| |_(_)        E-mail: paul@dash.training
+#       T  R  A  I  N  I  N  G
+
+# Demonstration of creating a fancy GUI with Windows Presentation Framework.
+
 <#
 .SYNOPSIS
 Lesson 4: a WPF clock showing timer-driven updates and window events.

@@ -1,5 +1,12 @@
-﻿# PowerShell by PaulDash
+﻿#           _          _
+#        __| |____ ___| |__
+#       / _  |__  / __| '_ \           Script: '2.03.2 Windows by WPF.ps1'
+#      | (_| |(_| \__ \ | | |          Author: Paul 'Dash'
+#       \__,_\__,_|___/_| |_(_)        E-mail: paul@dash.training
+#       T  R  A  I  N  I  N  G
+
 # Demonstration of creating a GUI with Windows Presentation Framework.
+
 # Lesson 2: reproduce the WinForms greeting interaction using XAML and named controls.
 # Windows-only; run in an interactive desktop session with PowerShell in STA mode.
 

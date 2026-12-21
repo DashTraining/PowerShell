@@ -1,5 +1,12 @@
-﻿# PowerShell by PaulDash
+﻿#           _          _
+#        __| |____ ___| |__
+#       / _  |__  / __| '_ \           Script: '2.03.1 Windows by Windows.Forms.ps1'
+#      | (_| |(_| \__ \ | | |          Author: Paul 'Dash'
+#       \__,_\__,_|___/_| |_(_)        E-mail: paul@dash.training
+#       T  R  A  I  N  I  N  G
+
 # Demonstration of creating a GUI with Windows.Forms.
+
 # Lesson 1: a small Windows Forms window with a text box, button, and result label.
 # Windows-only; run in an interactive desktop session. Windows PowerShell 5.1 and PowerShell 7 are supported.
 

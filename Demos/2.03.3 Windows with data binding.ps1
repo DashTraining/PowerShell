@@ -1,6 +1,6 @@
 ﻿#           _          _
 #        __| |____ ___| |__
-#       / _  |__  / __| '_ \           Script: '2.03 WPF with data binding.ps1'
+#       / _  |__  / __| '_ \           Script: '2.03.3 WPF with data binding.ps1'
 #      | (_| |(_| \__ \ | | |          Author: Paul 'Dash'
 #       \__,_\__,_|___/_| |_(_)        E-mail: paul@dash.training
 #       T  R  A  I  N  I  N  G
