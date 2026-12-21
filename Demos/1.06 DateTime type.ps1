@@ -114,7 +114,7 @@ $now.Ticks                               # 100-nanosecond ticks since 0001-01-01
 # FileTime, Common in Windows API, uses a similar tick count but starts at 1601-01-01 UTC.
 $fileTime = 132537600000000000
 [datetime]::FromFileTimeUtc($fileTime)   # 2020-12-30 00:00:00 UTC
-(Get-Date).ToFileTimeUtc()               # conerting to FILETIME ticks
+(Get-Date).ToFileTimeUtc()               # converting to FILETIME ticks
 
 # Parse WMI-style date/time strings
 # Works only in Windows PowerShell
