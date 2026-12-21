@@ -33,19 +33,19 @@ TALKING POINTS - Before trying to optimize, ask yourself:
 Clear-Host
 (Measure-Command {
 
-1..100000 | ForEach-Object { Write-Output $_ }
+1..10000 | ForEach-Object { Write-Output $_ }
 
 }).TotalMilliseconds
 
 (Measure-Command {
 
-foreach ($number in (1..10000)) { Write-Output $number }
+foreach ($number in (1..100000)) { Write-Output $number }
 
 }).TotalMilliseconds
 
 (Measure-Command {
 
-(1..10000).ForEach({Write-Output $_})
+(1..100000).ForEach({Write-Output $_})
 
 }).TotalMilliseconds
 
