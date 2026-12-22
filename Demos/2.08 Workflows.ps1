@@ -1,4 +1,4 @@
-﻿#
+#
 #        _| _ __|_           Script:  '2.08 Workflows.ps1'
 #       (_|(_|_)| ) .        Author:  Paul 'Dash'
 #      t r a i n i n g       Contact: paul@dash.training
@@ -51,7 +51,9 @@ SuspendDemo # workflow suspends in middle of execution
             # along with an object that represents a JOB...
 
 # ...which you can list
-Get-Job -Newest 1 -OutVariable WorkflowJob
+# Note: Get-Job -Newest does not order by end time reliably, so pick the
+# suspended workflow job explicitly by state instead.
+$WorkflowJob = Get-Job -State Suspended | Select-Object -First 1
 
 # you can also resume running from the point where it was suspended
 Resume-Job -Job $WorkflowJob
