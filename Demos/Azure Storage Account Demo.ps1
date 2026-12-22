@@ -26,7 +26,7 @@ ForEach-Object {
                            -File $_.FullName `
                            -Blob $_.Name `
                            -Context $sa.Context `
-                           -Properties @{"ContentType" = "image/jpg"}
+                           -Properties @{"ContentType" = "image/jpeg"}
 }
 
 # Retrieve links for access
