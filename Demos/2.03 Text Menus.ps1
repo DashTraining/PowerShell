@@ -1,4 +1,4 @@
-﻿#
+#
 #        _| _ __|_           Script:  '2.03 Text Menus.ps1'
 #       (_|(_|_)| ) .        Author:  Paul 'Dash'
 #      t r a i n i n g       Contact: paul@dash.training
@@ -97,7 +97,9 @@ $DefaultItem = 3   # Quit is the default, so an accidental Enter is safe
 # It returns a zero-based integer: the index of the selected item in $MenuItems.
 $Choice = $Host.UI.PromptForChoice($Title, $Instruction, $MenuItems, $DefaultItem)
 
-Write-Information "You chose option number $Choice"
+# Write-Host (not Write-Information): $InformationPreference defaults to SilentlyContinue,
+# so Write-Information output would be invisible to students running this demo.
+Write-Host "You chose option number $Choice"
 
 # Dispatch the selection
 switch ($Choice) {
