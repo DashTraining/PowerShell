@@ -1,5 +1,5 @@
 ﻿#
-#        _| _ __|_           Script:  '2.02 Send-Mail.ps1' 
+#        _| _ __|_           Script:  '2.02 MailKit.ps1'
 #       (_|(_|_)| ) .        Author:  Paul 'Dash'
 #      t r a i n i n g       Contact: paul@dash.training
 #                            Created: 2021-02-11
@@ -47,7 +47,7 @@ function Send-Mail {
     .SYNOPSIS
     Sends an e-mail message.
     .DESCRIPTION
-    Theis cmdlet uses the MailKit library to send an e-mail message
+    This cmdlet uses the MailKit library to send an e-mail message
     to the specified recipient with the provided title and body.
     .PARAMETER To
     Specifies the addresses to which the mail is sent.
