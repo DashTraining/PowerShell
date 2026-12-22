@@ -60,7 +60,8 @@ $VMInterface = New-AzNetworkInterface -ResourceGroupName $RGName `
                                       -NetworkSecurityGroupId $CommonNSG.Id
 
 # Create a VM configuration
-$VMConfig = New-AzVMConfig -VMName 'vm-Demo-Win-2' -VMSize 'Basic_A0'
+# Basic_A0/Basic_A1 were retired by Azure; use a currently supported size
+$VMConfig = New-AzVMConfig -VMName 'vm-Demo-Win-2' -VMSize 'Standard_B2s'
 $VMConfig = Set-AzVMOperatingSystem -VM $VMConfig -Windows -ComputerName 'vm-Demo-Win-2' -Credential (Get-Credential)
 $VMConfig = Add-AzVMNetworkInterface -VM $VMConfig -Id $VMInterface.Id
 $VMConfig = Set-AzVMSourceImage -VM $VMConfig `
@@ -78,7 +79,7 @@ New-AzVM -ResourceGroupName $RGName -Location $Loc -VM $VMConfig -OutVariable vm
 New-AzVM -ResourceGroupName  'rg-Demo-2' `
          -Location           $Loc `
          -Name               'vm-Demo-3' `
-         -Size               'Basic_A0' `
+         -Size               'Standard_B2s' `
          -Image              'Win2016Datacenter' `
          -Credential         (Get-Credential) `
          -VirtualNetworkName 'vnet-GDC-HQ-WestEurope' `
@@ -109,7 +110,8 @@ Get-AzPublicIpAddress -ResourceGroupName $RGName | Select-Object IpAddress
 #ssh
 
 # Resize VM
-$vm.HardwareProfile.VmSize = "Basic_A1"
+# Resize to a larger, currently supported size (Basic_A1 was retired by Azure)
+$vm.HardwareProfile.VmSize = "Standard_D2s_v3"
 Update-AzVM -ResourceGroupName $RGName -VM $vm[0]
 
 # Add managed disk
