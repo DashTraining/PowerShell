@@ -1,4 +1,4 @@
-[CmdletBinding()]
+[CmdletBinding(SupportsShouldProcess = $true, ConfirmImpact = 'High')]
 # TODO: Convert the configuration block to validated parameters and add SupportsShouldProcess plus an explicit backup/recovery checkpoint before replacing or deleting any disk.
 # TODO: Add bounded copy/startup waits, try/finally revocation and cleanup, post-copy integrity checks, current Az prerequisites, cost warnings, and a disposable test scenario.
 param() {
@@ -43,6 +43,11 @@ $SAS = Grant-AzDiskAccess -ResourceGroupName $resourceGroupName -DiskName $DiskN
 #Provide storage account name where you want to copy the snapshot - the script will create a new one temporarily
 $storageAccountName = "shrink" + [system.guid]::NewGuid().tostring().replace('-','').substring(1,18)
 
+# Cost warning: the full OS disk VHD is copied into temporary storage, so storage
+# and read charges accrue for the whole disk size until the temp storage account
+# is removed at the end of the run.
+Write-Warning "This script copies the full OS disk VHD to temporary storage account '$storageAccountName'. Charges will accrue for the lifetime of that storage account; the script removes it at the end, but any failure before then will leave it billing."
+
 #Name of the storage container where the downloaded snapshot will be stored
 $storageContainerName = $storageAccountName
 
@@ -54,13 +59,18 @@ $StorageAccount = New-AzStorageAccount -ResourceGroupName $resourceGroupName -Na
 $destinationContext = $StorageAccount.Context
 $container = New-AzStorageContainer -Name $storageContainerName -Permission Off -Context $destinationContext
 
-#Copy the snapshot to the storage account and wait for it to complete
-Start-AzStorageBlobCopy -AbsoluteUri $SAS.AccessSAS -DestContainer $storageContainerName -DestBlob $destinationVHDFileName -DestContext $destinationContext
-while(($state = Get-AzStorageBlobCopyState -Context $destinationContext -Blob $destinationVHDFileName -Container $storageContainerName).Status -ne "Success") { $state; Start-Sleep -Seconds 20 }
-$state
-
-# Revoke SAS token
-Revoke-AzDiskAccess -ResourceGroupName $resourceGroupName -DiskName $DiskName
+#Copy the snapshot to the storage account and wait for it to complete.
+#The read SAS grant is revoked in a finally block so that a failure or early
+#exit cannot leave the grant open on the disk.
+try {
+	Start-AzStorageBlobCopy -AbsoluteUri $SAS.AccessSAS -DestContainer $storageContainerName -DestBlob $destinationVHDFileName -DestContext $destinationContext
+	while(($state = Get-AzStorageBlobCopyState -Context $destinationContext -Blob $destinationVHDFileName -Container $storageContainerName).Status -ne "Success") { $state; Start-Sleep -Seconds 20 }
+	$state
+}
+finally {
+	# Revoke SAS token
+	Revoke-AzDiskAccess -ResourceGroupName $resourceGroupName -DiskName $DiskName
+}
 
 # Emtpy disk to get footer from
 $emptydiskforfootername = "$($VM.StorageProfile.OsDisk.Name)-empty.vhd"
@@ -86,26 +96,35 @@ $VM = Add-AzVMDataDisk `
 
 Update-AzVM -ResourceGroupName $resourceGroupName -VM $VM
 
-$VM | Stop-AzVM -Force
+if ($PSCmdlet.ShouldProcess($VMName, 'Stop VM to attach the temporary footer disk')) {
+	$VM | Stop-AzVM -Force
+}
 
 
 # Get SAS token for the empty disk
 $SAS = Grant-AzDiskAccess -ResourceGroupName $resourceGroupName -DiskName $emptydiskforfootername -Access 'Read' -DurationInSecond 600000;
 
-# Copy the empty disk to blob storage
-Start-AzStorageBlobCopy -AbsoluteUri $SAS.AccessSAS -DestContainer $storageContainerName -DestBlob $emptydiskforfootername -DestContext $destinationContext
-while(($state = Get-AzStorageBlobCopyState -Context $destinationContext -Blob $emptydiskforfootername -Container $storageContainerName).Status -ne "Success") { $state; Start-Sleep -Seconds 20 }
-$state
-
-# Revoke SAS token
-Revoke-AzDiskAccess -ResourceGroupName $resourceGroupName -DiskName $emptydiskforfootername
+# Copy the empty disk to blob storage.
+#The read SAS grant is revoked in a finally block so that a failure or early
+#exit cannot leave the grant open on the disk.
+try {
+	Start-AzStorageBlobCopy -AbsoluteUri $SAS.AccessSAS -DestContainer $storageContainerName -DestBlob $emptydiskforfootername -DestContext $destinationContext
+	while(($state = Get-AzStorageBlobCopyState -Context $destinationContext -Blob $emptydiskforfootername -Container $storageContainerName).Status -ne "Success") { $state; Start-Sleep -Seconds 20 }
+	$state
+}
+finally {
+	# Revoke SAS token
+	Revoke-AzDiskAccess -ResourceGroupName $resourceGroupName -DiskName $emptydiskforfootername
+}
 
 # Remove temp empty disk
 Remove-AzVMDataDisk -VM $VM -DataDiskNames $emptydiskforfootername
 Update-AzVM -ResourceGroupName $resourceGroupName -VM $VM
 
 # Delete temp disk
-Remove-AzDisk -ResourceGroupName $resourceGroupName -DiskName $emptydiskforfootername -Force;
+if ($PSCmdlet.ShouldProcess($emptydiskforfootername, 'Delete temporary empty disk')) {
+	Remove-AzDisk -ResourceGroupName $resourceGroupName -DiskName $emptydiskforfootername -Force;
+}
 
 # Get the blobs
 $emptyDiskblob = Get-AzStorageBlob -Context $destinationContext -Container $storageContainerName -Blob $emptydiskforfootername
@@ -141,13 +160,15 @@ If($Disk.SecurityProfile.SecurityType -eq "TrustedLaunch"){
 #Create Managed disk
 $NewManagedDisk = New-AzDisk -DiskName $NewDiskName -Disk $diskConfig -ResourceGroupName $resourceGroupName
 
-$VM | Stop-AzVM -Force
+if ($PSCmdlet.ShouldProcess($VMName, 'Stop VM and replace its OS disk')) {
+	$VM | Stop-AzVM -Force
 
-# Set the VM configuration to point to the new disk  
-Set-AzVMOSDisk -VM $VM -ManagedDiskId $NewManagedDisk.Id -Name $NewManagedDisk.Name
+	# Set the VM configuration to point to the new disk  
+	Set-AzVMOSDisk -VM $VM -ManagedDiskId $NewManagedDisk.Id -Name $NewManagedDisk.Name
 
-# Update the VM with the new OS disk
-Update-AzVM -ResourceGroupName $resourceGroupName -VM $VM
+	# Update the VM with the new OS disk
+	Update-AzVM -ResourceGroupName $resourceGroupName -VM $VM
+}
 
 $VM | Start-AzVM
 
@@ -156,10 +177,14 @@ Start-Sleep 180
 Read-Host -Prompt 'Please check the VM is running before proceeding with the tidy-up steps...'
 
 # Delete old Managed Disk
-Remove-AzDisk -ResourceGroupName $resourceGroupName -DiskName $DiskName -Force;
+if ($PSCmdlet.ShouldProcess($DiskName, 'Delete the old OS disk')) {
+	Remove-AzDisk -ResourceGroupName $resourceGroupName -DiskName $DiskName -Force;
+}
 
 # Delete old blob storage
 $osdisk | Remove-AzStorageBlob -Force
 
 # Delete temp storage account
-$StorageAccount | Remove-AzStorageAccount -Force
+if ($PSCmdlet.ShouldProcess($storageAccountName, 'Delete temporary storage account')) {
+	$StorageAccount | Remove-AzStorageAccount -Force
+}
