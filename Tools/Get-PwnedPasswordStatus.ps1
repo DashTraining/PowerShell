@@ -1,6 +1,6 @@
 #           _          _       
 #        __| |____ ___| |__    
-#       / _  |__  / __| '_ \           Script: 'ADMembership.ps1'
+#       / _  |__  / __| '_ \           Script: 'Get-PwnedPasswordStatus.ps1'
 #      | (_| |(_| \__ \ | | |          Author: Paul 'Dash'
 #       \__,_\__,_|___/_| |_(_)        E-mail: paul@dash.training
 #       T  R  A  I  N  I  N  G 
@@ -24,7 +24,7 @@ param(
     [switch]$Quiet
 )
 
-$PasswordHash = -join [System.Security.Cryptography.SHA1CryptoServiceProvider]::new().ComputeHash([Text.Encoding]::Utf8.GetBytes(($Password |
+$PasswordHash = -join [System.Security.Cryptography.SHA1]::Create().ComputeHash([Text.Encoding]::Utf8.GetBytes(($Password |
 Unprotect-SecureString))).ForEach{$_.ToString("X2")}
 $Password.Dispose()
 
@@ -32,7 +32,7 @@ $HashList     = (Invoke-WebRequest -Method Get -Uri "https://api.pwnedpasswords.
 $Search       = $PasswordHash.Substring(5)
 $Count        = 0
 foreach ($line in $HashList) {
-    if ($line.Contains($Search)) {
+    if ($line.Split(':')[0] -eq $Search) {
         $Count = $line.Split(':')[1] -as [int]
         break
     } 
@@ -43,7 +43,7 @@ if ($Quiet.IsPresent) {
 }
 
 if ($Count) {
-    Write-Output "This password has been seen $Count times before!" -ForegroundColor Red -BackgroundColor White
+    Write-Host "This password has been seen $Count times before!" -ForegroundColor Red -BackgroundColor White
 } else {
-    Write-Output "This password wasn't found." -ForegroundColor Green -BackgroundColor White
+    Write-Host "This password wasn't found." -ForegroundColor Green -BackgroundColor White
 }
