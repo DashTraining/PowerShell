@@ -149,9 +149,21 @@ function Watch-Service {
 
 function Wait-DhcpAddress {
 
-    # TODO: Add TimeoutSeconds and PollIntervalMilliseconds parameters, return the discovered address, and fail clearly when the timeout expires.
+    # TODO: Add a PollIntervalMilliseconds parameter and return the discovered address.
+
+    param (
+        # Maximum seconds to wait for a DHCP-assigned IPv4 address before failing.
+        [ValidateRange(1, 3600)]
+        [int]$TimeoutSeconds = 30
+    )
+
+    $Deadline = (Get-Date).AddSeconds($TimeoutSeconds)
 
     while ((Get-NetIPAddress | ? AddressFamily -eq IPv4).SuffixOrigin -notcontains "Dhcp") {
+        if ((Get-Date) -ge $Deadline) {
+            Write-Error "No DHCP-assigned IPv4 address was found within $TimeoutSeconds seconds."
+            return
+        }
         sleep -Milliseconds 20 # enough for other threads to be scheduled
     }
     Write-Verbose 'Found DHCP-assigned IPv4 address!'
