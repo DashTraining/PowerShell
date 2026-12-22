@@ -1,4 +1,4 @@
-﻿#           _          _
+#           _          _
 #        __| |____ ___| |__
 #       / _  |__  / __| '_ \           Script: '2.01 ShouldProcess.ps1'
 #      | (_| |(_| \__ \ | | |          Author: Paul 'Dash'
@@ -9,9 +9,13 @@
 # Demonstrates ShouldProcess functionality with WhatIf and Confirm common parameters
 
 #region Set up the sample resources
-# Run in an elevated Windows PowerShell session: this demo writes one file on T: and one key under HKLM.
-$SampleFilePath = 'T:\File.dat'
-$SampleRegistryPath = 'HKLM:\SOFTWARE\Key'
+# Create the demo targets up front so the removal demos have something to work on.
+# $env:TEMP and HKCU: are used so the demo needs no elevation and no specific drive.
+$SampleFilePath = Join-Path $env:TEMP 'File.dat'
+$SampleRegistryPath = 'HKCU:\SOFTWARE\Key'
+
+New-Item -ItemType File -LiteralPath $SampleFilePath -Force | Out-Null
+New-Item -Path $SampleRegistryPath -Force | Out-Null
 
 'Sample file and registry key created:'
 Get-Item -LiteralPath $SampleFilePath, $SampleRegistryPath
