@@ -1,4 +1,5 @@
 BeforeAll {
+    # Load commands before mocking and build lightweight module metadata fixtures.
     Import-Module PowerShellGet -ErrorAction Stop
     $script:target = Join-Path $PSScriptRoot 'Remove-DuplicateModule.ps1'
 
@@ -23,6 +24,7 @@ BeforeAll {
 
 Describe 'Remove-DuplicateModule' {
     BeforeEach {
+        # Each test starts with one older and one newer version in matching locations.
         $global:RemoveDuplicateModuleTestAvailable = @(
             New-AvailableModule 'Example' '1.0' 'C:\Modules\Example\1.0'
             New-AvailableModule 'Example' '2.0' 'C:\Modules\Example\2.0'
@@ -31,6 +33,8 @@ Describe 'Remove-DuplicateModule' {
             New-InstalledModule 'Example' '1.0' 'C:\Modules\Example\1.0'
             New-InstalledModule 'Example' '2.0' 'C:\Modules\Example\2.0'
         )
+        # Mocks isolate the script from real installed modules and prevent uninstallation.
+        # Global fixtures remain visible when the script runs in its own scope.
         Mock Get-Module { $global:RemoveDuplicateModuleTestAvailable }
         Mock Get-InstalledModule { $global:RemoveDuplicateModuleTestInstalled }
         Mock Uninstall-Module {}
@@ -38,10 +42,12 @@ Describe 'Remove-DuplicateModule' {
     }
 
     AfterEach {
+        # Remove shared fixtures so tests do not leak state into the session.
         Remove-Variable RemoveDuplicateModuleTestAvailable, RemoveDuplicateModuleTestInstalled -Scope Global
     }
 
     It 'uninstalls only older versions and returns successful removals' {
+        # Bypass the confirmation prompt and inspect both output and uninstall arguments.
         $result = @(& $script:target -Confirm:$false -OutputRemovedModule)
 
         $result.Count | Should -Be 1
@@ -69,6 +75,7 @@ Describe 'Remove-DuplicateModule' {
 
     It 'skips an older version present in multiple locations' {
         $global:RemoveDuplicateModuleTestAvailable += New-AvailableModule 'Example' '1.0' 'D:\Modules\Example\1.0'
+        # Redirect the warning stream so the test can assert its message.
         $warnings = @(& $script:target -Confirm:$false 3>&1)
 
         $warnings | Should -Match 'ambiguous'
@@ -108,6 +115,7 @@ Describe 'Remove-DuplicateModule' {
     }
 
     It 'reports uninstall failures without returning a successful removal' {
+        # Simulate a terminating failure and verify it becomes a warning, not a result object.
         Mock Uninstall-Module { throw 'uninstall failed' }
         $result = @(& $script:target -Confirm:$false -OutputRemovedModule 3>&1)
 

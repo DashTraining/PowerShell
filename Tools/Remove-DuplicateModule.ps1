@@ -13,6 +13,7 @@
 
 # Run as a cleanup task after using Update-Module!
 
+# Enable -WhatIf and request confirmation before each uninstall.
 [cmdletbinding(SupportsShouldProcess, ConfirmImpact = 'High')]
 param(
     # Generates output object with Name and Version of removed module
@@ -26,6 +27,7 @@ Write-Progress -Activity 'Removing duplicate modules' `
 
 Write-Verbose 'Getting list of installed modules...'
 
+# Find names with more than one distinct available version, not just multiple copies.
 $Modules = @(Get-Module -ListAvailable -Verbose:$false -ErrorAction Stop)
 $DuplicateModules = @($Modules | Group-Object Name | Where-Object {
     @($_.Group.Version | Sort-Object -Unique).Count -gt 1
@@ -43,11 +45,13 @@ try {
                        -Id 0
 
         try {
+            # Compare available modules with PowerShellGet's installation records.
             $parameters = @{
                 Name = $m.Name
                 AllVersions = $true
                 ErrorAction = 'Stop'
             }
+            # Include prereleases where supported so they can be excluded safely.
             if ((Get-Command Get-InstalledModule -ErrorAction Stop).Parameters.ContainsKey('AllowPrerelease')) {
                 $parameters.AllowPrerelease = $true
             }
@@ -57,6 +61,7 @@ try {
             continue
         }
 
+        # Numeric version sorting does not account for prerelease ordering.
         if (@($m.Group | Where-Object { $_.PrivateData.PSData.Prerelease }).Count -gt 0 -or
             @($installed | Where-Object {
                 $_.AdditionalMetadata.IsPrerelease -eq 'true' -or [string]$_.Version -match '-'
@@ -65,12 +70,14 @@ try {
             continue
         }
 
+        # Sort versions numerically and leave the final, newest version untouched.
         $versions = @($m.Group | Group-Object Version | Sort-Object { [version]$_.Name })
         for ($j = 0; $j -lt $versions.Count - 1; $j++) {
             $version = [version]$versions[$j].Name
             $locations = @($versions[$j].Group.ModuleBase | Sort-Object -Unique)
             $installedVersion = @($installed | Where-Object { [version]$_.Version -eq $version })
 
+            # Uninstall-Module targets name and version, so require one matching location.
             if ($locations.Count -ne 1 -or $installedVersion.Count -ne 1 -or
                 -not $locations[0] -or -not $installedVersion[0].InstalledLocation -or
                 $locations[0].TrimEnd('\', '/') -ne $installedVersion[0].InstalledLocation.TrimEnd('\', '/')) {
@@ -78,9 +85,11 @@ try {
                 continue
             }
 
+            # Confirm once here; suppress the nested uninstall's confirmation prompt.
             if ($PSCmdlet.ShouldProcess("$($m.Name) version $version at $($locations[0])", 'Uninstall module')) {
                 try {
                     Uninstall-Module -Name $m.Name -RequiredVersion $version.ToString() -Force -Confirm:$false -ErrorAction Stop | Out-Null
+                    # Report only removals that completed without an error.
                     if ($OutputRemovedModule) {
                         [PSCustomObject]@{ Name = $m.Name; Version = $version }
                     }
@@ -93,6 +102,7 @@ try {
         Write-Verbose "Newest available version of $($m.Name) is $($versions[-1].Name)."
     }
 } finally {
+    # Clear progress even if processing stops with an error.
     Write-Progress -Activity 'Removing duplicate modules' -Id 0 -Completed
 }
 Write-Verbose "DONE."
