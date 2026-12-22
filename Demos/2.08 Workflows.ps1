@@ -5,6 +5,7 @@
 #                            Created: 2021-09-29
 #
 
+break # to stop the script running top-to-bottom
 
 # PowerShell Workflow is legacy Windows PowerShell 5.1 content; it is not supported in PowerShell 7.
 # Run the PowerShell 7 comparison below as a selected block in a PowerShell 7 session.
