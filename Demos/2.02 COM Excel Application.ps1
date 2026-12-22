@@ -1,4 +1,4 @@
-﻿#
+#
 #        _| _ __|_           Script:  '2.02 COM Excel Application.ps1'
 #       (_|(_|_)| ) .        Author:  Paul 'Dash'
 #      t r a i n i n g       Contact: paul@dash.training
@@ -82,7 +82,11 @@ $Chart.SetSourceData($ChartData)
 # Make chart look pretty
 $Chart.ChartTitle.Text = "Top Memory Consumers"
 $Chart.HasLegend = $false
-$Chart.ChartType = [Microsoft.Office.Interop.Excel.XLChartType]-4100
+# COM coerces the plain integer, so no [Microsoft.Office.Interop.Excel.XLChartType]
+# cast is needed - that type lives in the Office Primary Interop assemblies, which
+# are often missing on modern (click-to-run) Office installs and would throw
+# 'Unable to find type'. -4100 is xlColumnClustered.
+$Chart.ChartType = -4100 # xlColumnClustered
 
 # Save the chart as a file
 $Chart.Export((Join-Path $DemoFolder 'MemChart.jpg'))
