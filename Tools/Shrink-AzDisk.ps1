@@ -1,17 +1,46 @@
 [CmdletBinding()]
 # TODO: Convert the configuration block to validated parameters and add SupportsShouldProcess plus an explicit backup/recovery checkpoint before replacing or deleting any disk.
 # TODO: Add bounded copy/startup waits, try/finally revocation and cleanup, post-copy integrity checks, current Az prerequisites, cost warnings, and a disposable test scenario.
-param() {
-	$ExistingDiskID         = "/subscriptions/{ID}/resourceGroups/DASH-Demo-rg/providers/Microsoft.Compute/disks/DASH-Demo-vm_disk1"
+param(
+	# Resource ID of the OS disk to shrink. Override this (and the other values
+	# below) when running the script; the old hard-coded literal contained a
+	# '/subscriptions/{ID}/...' placeholder that never matched a real disk.
+	[ValidateNotNullOrEmpty()]
+	[string]$ExistingDiskID = "/subscriptions/{ID}/resourceGroups/DASH-Demo-rg/providers/Microsoft.Compute/disks/DASH-Demo-vm_disk1",
 
-	$VMName         = "DASH-Demo-vm"
+	[string]$VMName = "DASH-Demo-vm",
 
-	$DiskSizeGB     = 32
+	[ValidateRange(1, 4095)]
+	[int]$DiskSizeGB = 32,
 
-	$AzSubscription = "Dash Training"
+	[string]$AzSubscription = "Dash Training",
 
-	# Name of the Managed Disk
-	$NewDiskName    = "DASH-Demo-vhd"
+	# Name of the new (smaller) Managed Disk created by the script
+	[string]$NewDiskName = "DASH-Demo-vhd"
+)
+
+# Wait for a blob copy to finish, with a timeout and failure detection so the
+# script cannot loop forever if the copy is canceled or errors.
+function Wait-BlobCopy {
+	param(
+		$Context,
+		[string]$Container,
+		[string]$Blob,
+		[int]$TimeoutSeconds = 3600
+	)
+	$deadline = (Get-Date).AddSeconds($TimeoutSeconds)
+	while ($true) {
+		$state = Get-AzStorageBlobCopyState -Context $Context -Blob $Blob -Container $Container
+		if ($state.Status -eq 'Success') { return $state }
+		if ($state.Status -ne 'Pending') {
+			throw "Blob copy of '$Blob' ended with status '$($state.Status)' before completing."
+		}
+		if ((Get-Date) -gt $deadline) {
+			throw "Blob copy of '$Blob' did not finish within $TimeoutSeconds seconds (last status: $($state.Status))."
+		}
+		$state
+		Start-Sleep -Seconds 20
+	}
 }
 
 
@@ -30,6 +59,12 @@ $resourceGroupName = $VM.ResourceGroupName
 
 # Get Disk from ID
 $Disk = Get-AzDisk | ? Id -eq $ExistingDiskID
+
+# Fail fast with a clear message instead of a null-reference error later, e.g.
+# when -ExistingDiskID still contains a '{ID}' placeholder or the wrong subscription.
+if (-not $Disk) {
+	throw "No managed disk found with ID '$ExistingDiskID'. Check that the ID is a real resource ID (no placeholders like '{ID}') and that the selected subscription is correct."
+}
 
 # Get VM/Disk generation from Disk
 $HyperVGen = $Disk.HyperVGeneration
@@ -56,7 +91,7 @@ $container = New-AzStorageContainer -Name $storageContainerName -Permission Off 
 
 #Copy the snapshot to the storage account and wait for it to complete
 Start-AzStorageBlobCopy -AbsoluteUri $SAS.AccessSAS -DestContainer $storageContainerName -DestBlob $destinationVHDFileName -DestContext $destinationContext
-while(($state = Get-AzStorageBlobCopyState -Context $destinationContext -Blob $destinationVHDFileName -Container $storageContainerName).Status -ne "Success") { $state; Start-Sleep -Seconds 20 }
+$state = Wait-BlobCopy -Context $destinationContext -Container $storageContainerName -Blob $destinationVHDFileName
 $state
 
 # Revoke SAS token
@@ -94,7 +129,7 @@ $SAS = Grant-AzDiskAccess -ResourceGroupName $resourceGroupName -DiskName $empty
 
 # Copy the empty disk to blob storage
 Start-AzStorageBlobCopy -AbsoluteUri $SAS.AccessSAS -DestContainer $storageContainerName -DestBlob $emptydiskforfootername -DestContext $destinationContext
-while(($state = Get-AzStorageBlobCopyState -Context $destinationContext -Blob $emptydiskforfootername -Container $storageContainerName).Status -ne "Success") { $state; Start-Sleep -Seconds 20 }
+$state = Wait-BlobCopy -Context $destinationContext -Container $storageContainerName -Blob $emptydiskforfootername
 $state
 
 # Revoke SAS token
