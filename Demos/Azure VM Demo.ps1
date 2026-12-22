@@ -8,8 +8,6 @@
 
 # Demo for creating and managing Azure VMs with PowerShell
 
-# TODO: expand with more examples of VM management
-
 # Install required Azure modules if needed
 Install-Module Az
 
@@ -118,6 +116,30 @@ $vmDataDisk   = New-AzDisk -ResourceGroupName $RGName -DiskName 'Demo-Win-2_Data
 #$vm = This variable should have been populated during VM creation
 Add-AzVMDataDisk -VM $vm[0] -Name 'Demo-Win-2_DataDisk' -CreateOption Attach -ManagedDiskId $vmDataDisk.Id -Lun 1
 Update-AzVM -ResourceGroupName $RGName -VM $vm[0]
+
+# Detach the data disk added above (mirror of the attach example)
+#region DetachDisk
+Remove-AzVMDataDisk -VM $vm[0] -Name 'Demo-Win-2_DataDisk'
+Update-AzVM -ResourceGroupName $RGName -VM $vm[0]
+# Remove the disk itself once it is no longer needed
+Remove-AzDisk -ResourceGroupName $RGName -Name 'Demo-Win-2_DataDisk' -Force
+#endregion
+
+# Manage the VM power state
+#region PowerState
+# Stop a running VM (note: a stopped VM still incurs storage costs)
+Stop-AzVM  -ResourceGroupName $RGName -Name 'vm-Demo-Win-2'
+Start-AzVM -ResourceGroupName $RGName -Name 'vm-Demo-Win-2'
+# Resume a deallocated VM (faster than a full Start for many sizes)
+Resume-AzVM -ResourceGroupName $RGName -Name 'vm-Demo-Win-2'
+# Restart without deallocation
+Restart-AzVM -ResourceGroupName $RGName -Name 'vm-Demo-Win-2'
+#endregion
+
+# Show extensions installed on the VM (read-only inspection)
+#region Extensions
+Get-AzVM -ResourceGroupName $RGName -Name 'vm-Demo-Win-2' | Get-AzVMExtension
+#endregion
 
 # Check uptime of VMs using Log Analytics
 Get-AzOperationalInsightsWorkspace
