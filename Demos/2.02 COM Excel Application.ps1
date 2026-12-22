@@ -1,4 +1,4 @@
-﻿#
+#
 #        _| _ __|_           Script:  '2.02 COM Excel Application.ps1'
 #       (_|(_|_)| ) .        Author:  Paul 'Dash'
 #      t r a i n i n g       Contact: paul@dash.training
@@ -35,9 +35,27 @@ try {
 }
 #endregion
 
+# Quit Excel and release the COM references so no orphaned EXCEL.EXE is left
+# behind (important on lab machines where demos are run repeatedly).
+function Stop-ExcelDemo {
+    param($App, $Workbook, $Sheet)
+    try { $App.Quit() } catch { }
+    foreach ($obj in @($Sheet, $Workbook, $App)) {
+        if ($null -ne $obj) {
+            [System.Runtime.InteropServices.Marshal]::ReleaseComObject($obj) | Out-Null
+        }
+    }
+    [GC]::Collect()
+    [GC]::WaitForPendingFinalizers()
+}
 
 # Create the Excel object. This launches the application in the background.
-$XLApp = New-Object -ComObject Excel.Application
+try {
+    $XLApp = New-Object -ComObject Excel.Application -ErrorAction Stop
+} catch {
+    Write-Warning "Excel could not be started - is Microsoft Office installed? $_"
+    exit
+}
 # Add a new document.
 $XLWorkbook = $XLApp.Workbooks.Add()
 # Choose the first worksheet (tab along the bottom).
@@ -68,6 +86,7 @@ if (Get-Module -ListAvailable pscx) {
     $MemoryConsumers | ConvertTo-CSV -NoTypeInformation -Delimiter "`t" | Out-Clipboard
 } else {
     'Oops. You need the PSCX module to copy to the clipboard here.'
+    Stop-ExcelDemo $XLApp $XLWorkbook $XLSheet   # don't leave an orphaned EXCEL.EXE
     exit
 }
 # Paste into Excel
@@ -86,3 +105,6 @@ $Chart.ChartType = [Microsoft.Office.Interop.Excel.XLChartType]-4100
 
 # Save the chart as a file
 $Chart.Export((Join-Path $DemoFolder 'MemChart.jpg'))
+
+# Clean up: quit Excel and release COM objects so no EXCEL.EXE is orphaned.
+Stop-ExcelDemo $XLApp $XLWorkbook $XLSheet
