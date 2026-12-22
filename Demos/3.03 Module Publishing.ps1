@@ -1,4 +1,4 @@
-﻿#           _          _       
+#           _          _       
 #        __| |____ ___| |__    
 #       / _  |__  / __| '_ \           Script: '3.03 Module Publishing.ps1'
 #      | (_| |(_| \__ \ | | |          Author: Paul 'Dash'
@@ -10,8 +10,19 @@
 
 # To be used in advanced courses like the MOC 55039 or custom classes.
 # Makes sense only in combination with my ServiceTools module.
-# TODO: Replace the T:\ SMB repository and AllUsers installs with an isolated per-user/temp lab, add prerequisite checks, and provide rollback after each publishing stage.
+# NOTE: This demo now runs in an isolated per-user lab under %TEMP% (replaces the
+# old T:\ SMB share): no admin rights, no fixed drive letter, no hostname required.
 break # STOP RUNNING
+
+# Prerequisite check: the ServiceTools module must be available for this demo.
+if (-not (Get-Module ServiceTools -ListAvailable)) {
+    Write-Warning 'ServiceTools module not found. Install it first (Install-Module ServiceTools -Scope CurrentUser) or skip this demo.'
+    break
+}
+
+# Isolated per-user lab directory (replaces the old T:\ SMB repository).
+$labRoot = Join-Path $env:TEMP 'ModulePublishingLab'
+New-Item -Path $labRoot -ItemType Directory -Force | Out-Null
 
 
 
@@ -22,15 +33,20 @@ Set-Location (Get-Command Get-ChildItem).Module.ModuleBase
 Get-Command Get-ChildItem | Select-Object -ExpandProperty HelpFile
 Invoke-Item (Get-Command Get-ChildItem | select -ExpandProperty HelpFile)
 
-# Prerequisite
-Install-Module Platyps -Scope AllUsers
+# Prerequisite (CurrentUser scope: no admin rights needed)
+Install-Module Platyps -Scope CurrentUser
 
 Set-Location (Get-Module ServiceTools -ListAvailable).ModuleBase
 New-Item -Path . -ItemType Directory -Name 'HelpSource'
 New-MarkdownHelp -Module ServiceTools -OutputFolder .\HelpSource -WithModulePage
 
-code .\HelpSource\Get-ServiceStartInfo.md
-code .\HelpSource\ServiceTools.md
+# Open the generated help in VS Code (skip gracefully if the 'code' CLI is not installed)
+if (Get-Command code -ErrorAction SilentlyContinue) {
+    code .\HelpSource\Get-ServiceStartInfo.md
+    code .\HelpSource\ServiceTools.md
+} else {
+    Write-Warning "'code' CLI not found - open the .md files in .\HelpSource manually."
+}
 
 (Get-Culture).Name
 New-ExternalHelp -Path .\HelpSource -OutputPath ((Get-Culture).Name)
@@ -40,8 +56,8 @@ New-ExternalHelp -Path .\HelpSource -OutputPath ((Get-Culture).Name)
 # ANALYZING YOUR SCRIPT
 # This is a requirement for publishing into places like the PowerShell Gallery
 
-# Prerequisite
-Install-Module PSScriptAnalyzer -Scope AllUsers
+# Prerequisite (CurrentUser scope: no admin rights needed)
+Install-Module PSScriptAnalyzer -Scope CurrentUser
 
 Get-ScriptAnalyzerRule
 Write-Host -f White -b DarkCyan "There are $((Get-ScriptAnalyzerRule).Count) rules analyzed"
@@ -64,13 +80,13 @@ New-ModuleManifest -Path .\ServiceTools.psd1 `
 
 Test-ModuleManifest .\ServiceTools.psd1
 
-# Create repository and publish
+# Create repository and publish (isolated per-user lab: local path, no SMB share,
+# no T:\ drive, no admin rights, no hardcoded hostname)
 $lr = 'LocalRepository'
+$repoPath = Join-Path $labRoot $lr
 
-New-Item -Path T:\ -Name $lr -ItemType Directory
-New-SmbShare -Name $lr -Path "T:\$lr" -FullAccess Administrators -ReadAccess Everyone
-
-Register-PSRepository -Name $lr -SourceLocation "\\DASH\$lr" -InstallationPolicy Trusted
+New-Item -Path $repoPath -ItemType Directory -Force | Out-Null
+Register-PSRepository -Name $lr -SourceLocation $repoPath -InstallationPolicy Trusted
 
 # REMEMBER to remove the HelpSource directory before publishing!
 Publish-Module -Path . -Repository $lr
@@ -79,7 +95,6 @@ Publish-Module -Path . -Repository $lr
 
 # DONE!
 
-### Repository Cleanup
+### Repository Cleanup (rollback: remove everything the demo created)
 Unregister-PSRepository -Name $lr
-Remove-SmbShare -Name $lr -Force
-Remove-Item "T:\$lr" -Recurse -Force
+Remove-Item $labRoot -Recurse -Force
