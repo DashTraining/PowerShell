@@ -1,4 +1,4 @@
-﻿#           _          _
+#           _          _
 #        __| |____ ___| |__
 #       / _  |__  / __| '_ \           Script: 'ADMembership.ps1'
 #      | (_| |(_| \__ \ | | |          Author: Paul 'Dash'
@@ -11,6 +11,11 @@
 # Processes file with user names to produce User / Group pairs based on AD group membership.
 # .NOTES
 # Script for a friend.
+# Prerequisites: requires the RSAT 'ActiveDirectory' module (enforced by
+# '#Requires -Modules ActiveDirectory' above; install RSAT on client
+# machines) and connectivity to an Active Directory domain (a domain-joined
+# machine or domain controller). Without a domain connection the
+# Get-ADUser / Get-ADGroup calls fail.
 # .INPUTS
 # String containing path to file. File should contain a list of user names.
 # .OUTPUTS
