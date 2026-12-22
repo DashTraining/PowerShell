@@ -129,8 +129,10 @@ Heartbeat
 | summarize  HoursUptime = count() by Computer
 '@
 
+# Wrap in @() so .CustomerId stays an array even when there is exactly one workspace
+# (otherwise [0] would index the first *character* of the single string, not the ID)
 $UptimeQuery = Invoke-AzOperationalInsightsQuery -Query $KustoQuery `
-   -WorkspaceId ((Get-AzOperationalInsightsWorkspace).CustomerId)[0]
+   -WorkspaceId (@(Get-AzOperationalInsightsWorkspace).CustomerId)[0]
 $UptimeQuery.Results
 
 
