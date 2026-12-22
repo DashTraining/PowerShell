@@ -6,10 +6,34 @@
 #       T  R  A  I  N  I  N  G
 
 
-# TODO: Add parameters and prerequisite/login checks
+# TODO: Add parameters
 # TODO: generate a globally unique storage name
 # TODO: replace the personal photo path with sample data
 # TODO: finish with opt-in cleanup/cost guidance.
+
+# --- Prerequisite checks: Az module, Azure login, subscription selection ---
+# (Implements the "prerequisite/login checks" part of issue #116.
+#  The "Add parameters" part is tracked separately in PR #89.)
+
+if (-not (Get-Module -ListAvailable -Name 'Az.Accounts')) {
+    Write-Warning "The 'Az' module is not installed on this machine.`nInstall it first, then run this script again:  Install-Module Az -Scope CurrentUser"
+    return
+}
+
+try {
+    $azContext = Get-AzContext -ErrorAction Stop
+} catch {
+    Write-Warning "You are not logged in to Azure.`nLog in first, then run this script again:  Connect-AzAccount"
+    return
+}
+
+if (-not $azContext.Subscription) {
+    Write-Warning "No Azure subscription is selected.`nSelect one first, then run this script again:  Set-AzContext -SubscriptionId '<your-subscription-id>'"
+    return
+}
+
+Write-Host "Prerequisites OK - logged in as '$($azContext.Account)' using subscription '$($azContext.Subscription.Name)'." -ForegroundColor Green
+
 # Create a SA
 New-AzStorageAccount -ResourceGroupName $RGName `
                      -Location $Loc `
