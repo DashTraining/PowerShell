@@ -6,7 +6,15 @@
 #       T  R  A  I  N  I  N  G
 
 
-# TODO: Add parameters and prerequisite/login checks, generate a globally unique storage name, replace the personal photo path with sample data, and finish with opt-in cleanup/cost guidance.
+# $RGName and $Loc used to be silently inherited from session state left
+# behind by another script. Define them here (with overridable defaults) so
+# this demo is self-contained.
+param(
+    [string]$RGName = 'rg-storage-demo',
+    [string]$Loc    = 'eastus'
+)
+
+# TODO: Add prerequisite/login checks, generate a globally unique storage name, replace the personal photo path with sample data, and finish with opt-in cleanup/cost guidance.
 # Create a SA
 New-AzStorageAccount -ResourceGroupName $RGName `
                      -Location $Loc `
