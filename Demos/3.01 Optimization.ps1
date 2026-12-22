@@ -33,7 +33,7 @@ TALKING POINTS - Before trying to optimize, ask yourself:
 Clear-Host
 (Measure-Command {
 
-1..10000 | ForEach-Object { Write-Output $_ }
+1..100000 | ForEach-Object { Write-Output $_ }
 
 }).TotalMilliseconds
 
