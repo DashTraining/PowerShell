@@ -1,4 +1,4 @@
-﻿#
+#
 #        _| _ __|_           Script:  '1.08 Control Flow.ps1'
 #       (_|(_|_)| ) .        Author:  Paul 'Dash'
 #      t r a i n i n g       Contact: paul@dash.training
@@ -156,15 +156,21 @@ switch -Wildcard (Read-Host -Prompt 'Type a computer name') {
 
 # Break vs Continue
 # Thanks Jiri for asking this ;)
-# TODO: improve this example
+# Both examples loop over the same fixed list of numbers (1 through 10),
+# so the demo behaves identically on every machine. The difference:
+#   continue skips the rest of the CURRENT iteration and moves to the next one.
+#   break    exits the loop entirely at the first match.
+
+# 'continue': even numbers are skipped, only the odd ones are shown: 1 3 5 7 9
 cls
-for ($i = 1; $i -lt 5; $i++) {
-    if (-not ($i % 2)) { continue }
-    $i
+foreach ($n in 1..10) {
+    if ($n % 2 -eq 0) { continue }
+    $n
 }
 
+# 'break': the loop stops as soon as it reaches 5, so only 1 2 3 4 are shown
 cls
-for ($i = 1; $i -lt 5; $i++) {
-    if (-not ($i % 2)) { break }
-    $i
+foreach ($n in 1..10) {
+    if ($n -eq 5) { break }
+    $n
 }
