@@ -1,4 +1,4 @@
-﻿#
+#
 #        _| _ __|_           Script:  '2.02 COM Excel Application.ps1'
 #       (_|(_|_)| ) .        Author:  Paul 'Dash'
 #      t r a i n i n g       Contact: paul@dash.training
@@ -13,8 +13,10 @@
 # https://docs.microsoft.com/en-us/office/vba/api/overview/excel/object-model
 
 #region Setup
-#Requires -Modules Pscx
-# Requires the Out-Clipboard cmdlet from the PowerShell Community Extensions
+# Out-Clipboard comes from the PowerShell Community Extensions (Pscx).
+# Pscx is NOT required to run this demo: Pscx is not published on PSGallery
+# (GitHub-only install), so a #Requires directive would block the whole script
+# on most student machines. The runtime check below handles its absence.
 # https://github.com/Pscx/Pscx
 
 $DemoFolder = Read-Host 'Folder for demo files (press Enter for current location)'
