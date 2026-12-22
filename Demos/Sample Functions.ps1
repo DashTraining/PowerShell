@@ -1,4 +1,4 @@
-﻿function Get-VolumeInfo {
+function Get-VolumeInfo {
      # TODO: Split this grab bag into focused lesson files; each should include prerequisites, a safe invocation, expected output, and cleanup where applicable.
      <#
     .SYNOPSIS
@@ -30,7 +30,7 @@
         'Removable'  { $DriveTypeCode = 3 }
     }
 
-    Get-WmiObject -Class Win32_Volume -ComputerName $ComputerName |
+    Get-CimInstance -ClassName Win32_Volume -ComputerName $ComputerName |
     Where-Object DriveType -EQ $DriveTypeCode |
     Select-Object DriveLetter,FileSystem,DriveType,FreeSpace
 }
@@ -59,13 +59,13 @@ function Set-ServiceStartMode {
         [string]$StartMode = 'Automatic'
     )
 
-    $Service = Get-WmiObject -Class Win32_Service -Filter "Name='$Name'"
+    $Service = Get-CimInstance -ClassName Win32_Service -Filter "Name='$Name'"
     if (-not $Service) {
         Write-Error "Problem getting service $Name."
         break
     }
     if ($PSCmdlet.ShouldProcess("service $Name")) {
-        $Service | Invoke-WmiMethod -Name ChangeStartMode -ArgumentList $StartMode
+        $Service | Invoke-CimMethod -MethodName ChangeStartMode -Arguments @{ StartMode = $StartMode }
     }
 }
 
