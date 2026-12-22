@@ -1,4 +1,4 @@
-﻿#
+#
 #        _| _ __|_           Script:  '2.02 Send-Mail.ps1' 
 #       (_|(_|_)| ) .        Author:  Paul 'Dash'
 #      t r a i n i n g       Contact: paul@dash.training
@@ -21,8 +21,9 @@
 Find-Package -Name 'MimeKit','MailKit','System.Buffers' `
              -Source 'https://www.nuget.org/api/v2' |
 Install-Package -Verbose
-# Also needs the Unprotect-SecureString function from my DashTools module
-# or from http://blogs.msdn.com/b/besidethepoint/archive/2010/09/21/decrypt-secure-strings-in-powershell.aspx
+# Also needs the Unprotect-SecureString function. It used to come from my
+# external DashTools module; it is now vendored inline below so this script
+# is self-contained.
 
 
 # SERVER DATA
@@ -37,6 +38,32 @@ $MailConfig.Password = Read-Host -Prompt "Password for user $($MailConfig.User) 
 
 
 # THE FUNCTION
+
+# Unprotect-SecureString: minimal inline implementation (previously part of
+# the external DashTools module). Converts a SecureString back to plain text
+# so MailKit can authenticate.
+function Unprotect-SecureString {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory, ValueFromPipeline)]
+        [securestring]$SecureString
+    )
+
+    begin {
+        # Allocate unmanaged memory holding the decrypted Unicode string.
+        $Pointer = [System.Runtime.InteropServices.Marshal]::SecureStringToGlobalAllocUnicode($SecureString)
+    }
+
+    process {
+        # Read the managed string from the unmanaged buffer.
+        [System.Runtime.InteropServices.Marshal]::PtrToStringUni($Pointer)
+    }
+
+    end {
+        # Zero and free the unmanaged buffer so the plaintext does not linger.
+        [System.Runtime.InteropServices.Marshal]::ZeroFreeGlobalAllocUnicode($Pointer)
+    }
+}
 
 # Put this in a module.
 # Looking for the right assemblies needs fixing. Here the paths are hard-coded
@@ -135,6 +162,21 @@ function Send-Mail {
 
 
 # EXAMPLES
-break
+
+# Send a simple message (uses $MailConfig from the SERVER DATA section above):
+#
+#   Send-Mail -To 'recipient@example.com' -Body 'Hello from the MailKit demo!'
+#
+# The subject defaults to the name of the previously executed command ($^),
+# so it reflects the last command that ran. You can override it:
+#
+#   Send-Mail -To 'recipient@example.com' -Subject 'Demo run' -Body 'Testing 1-2-3'
+#
+# Body accepts pipeline input, so multiple lines can be sent at once:
+#
+#   'Line one.', 'Line two.' | Send-Mail -To 'recipient@example.com'
+#
+# NOTE: Uncomment and adapt the lines above only after completing SETUP and
+# SERVER DATA - running them will actually send an e-mail.
 
 
