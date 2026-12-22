@@ -159,17 +159,19 @@ function Wait-DhcpAddress {
 
 
 function New-Password {
-    # TODO: Present this as a random-token example or use a cryptographic RNG; fix the exclusive character bounds and guarantee the requested character classes.
+    # TODO: Present this as a random-token example or use a cryptographic RNG; guarantee the requested character classes.
     <#
     .SYNOPSIS
     Generates a random password.
     .DESCRIPTION
-    Generates a password using random characters (capital letters) of a specified length.
+    Generates a password of a specified length from randomly chosen characters.
+    At least one of -IncludeUppercase, -IncludeLowercase, or -IncludeDigits must be specified.
+    Note: Get-Random is not cryptographically secure; do not use this for real passwords.
     .PARAMETER PasswordLength
     Sets the length of the generated password.
     .EXAMPLE
     New-Password -Length 5 -IncludeDigits
-    Generates a password that is eight characters long.
+    Generates a password that is five characters long.
     #>
 
     [cmdletbinding()]
@@ -178,12 +180,17 @@ function New-Password {
         [ValidateRange(1,64)]
         [int]$Length,
 
-        [switch]$IncludeUppercase = $true,
+        [switch]$IncludeUppercase,
 
         [switch]$IncludeLowercase,
 
         [switch]$IncludeDigits
     )
+
+    if (-not ($IncludeUppercase -or $IncludeLowercase -or $IncludeDigits)) {
+        Write-Error 'Select at least one character class: -IncludeUppercase, -IncludeLowercase, or -IncludeDigits.'
+        return
+    }
 
     New-Variable -Name Password
 
@@ -193,14 +200,16 @@ function New-Password {
         # Initialize blank array
         [char[]]$CharsToChooseFrom = @()
 
+        # Get-Random's -Minimum is inclusive and -Maximum is exclusive,
+        # so -Maximum is one past the last wanted code to include 'Z' (90), 'z' (122), and '9' (57).
         if ($IncludeUppercase) {
-            $CharsToChooseFrom += Get-Random -Minimum 65 -Maximum 90
+            $CharsToChooseFrom += Get-Random -Minimum 65 -Maximum 91
         }
         if ($IncludeLowercase) {
-            $CharsToChooseFrom += Get-Random -Minimum 97 -Maximum 122
+            $CharsToChooseFrom += Get-Random -Minimum 97 -Maximum 123
         }
         if ($IncludeDigits) {
-             $CharsToChooseFrom += Get-Random -Minimum 48 -Maximum 57
+             $CharsToChooseFrom += Get-Random -Minimum 48 -Maximum 58
         }
         $Password += $CharsToChooseFrom | Get-Random
     }
