@@ -1,4 +1,4 @@
-﻿function Get-VolumeInfo {
+function Get-VolumeInfo {
      # TODO: Split this grab bag into focused lesson files; each should include prerequisites, a safe invocation, expected output, and cleanup where applicable.
      <#
     .SYNOPSIS
@@ -106,13 +106,19 @@ function Find-InstalledProgram {
     }
     PROCESS {
         foreach ($OneName in $Name) {
-            Write-Verbose "Getting installed programs matching '$Name' from computer $ComputerName."
+            Write-Verbose "Getting installed programs matching '$OneName' from computer $ComputerName."
 
             Get-CimInstance -ClassName Win32_InstalledWin32Program -CimSession $RepositoryConnection |
             Where-Object Name -Like "*$OneName*" |
             Select-Object -Property Name,Version
         } # end of foreach
     } # end of PROCESS
+
+    END {
+        if ($RepositoryConnection) {
+            Remove-CimSession -CimSession $RepositoryConnection
+        }
+    } # end of END
 } # end of function
 
 
