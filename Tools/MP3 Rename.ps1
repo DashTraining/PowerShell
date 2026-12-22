@@ -1,4 +1,4 @@
-﻿#           _          _
+#           _          _
 #        __| |____ ___| |__
 #       / _  |__  / __| '_ \           Script: 'MP3 Rename.ps1'
 #      | (_| |(_| \__ \ | | |          Author: Paul 'Dash'
@@ -19,10 +19,12 @@ function Rename-MP3Duplicate {
     [CmdletBinding(SupportsShouldProcess=$true)]
     param()
 
-    # TODO: Filter/validate the duplicate-name pattern before Substring; an ordinary MP3 without " (" currently produces an invalid index.
-    # TODO: Use exact target/action text for ShouldProcess, handle destination-name collisions, and release the Shell COM object after metadata reads.
+    # TODO: Use exact target/action text for ShouldProcess, handle destination-name collisions.
     # Step 1: Get all .mp3 files in current directory
+    # Only names containing " (" can match the duplicate pattern; filter first so
+    # Substring never receives IndexOf's -1 (which threw and killed the whole run).
     dir -Filter '*.mp3' |
+    Where-Object { $_.Name.IndexOf(' (') -ge 0 } |
     # Extract the core name (part before " (") and preserve file size
     # e.g., "Song (1).mp3" → Core="Song", Length=4521200
     select Name, @{n='Core';e={$_.Name.Substring(0,$_.Name.IndexOf(' ('))}}, Length |
@@ -62,24 +64,32 @@ function Rename-MP3FromMetadata {
     [CmdletBinding(SupportsShouldProcess=$true)]
     param()
 
-    # Get all .mp3 files in current directory
-    dir -Filter '*.mp3' |
-    ForEach-Object {
-        # Use Shell.Application COM object to read metadata
-        $shell = New-Object -ComObject Shell.Application
-        $folder = $shell.NameSpace($_.DirectoryName)
-        $file = $folder.ParseName($_.Name)
+    # Create ONE Shell.Application COM object for the whole run and release it
+    # afterwards. Previously a new object was created per file and never released,
+    # which risked orphaned COM instances.
+    $shell = New-Object -ComObject Shell.Application
+    try {
+        # Get all .mp3 files in current directory
+        dir -Filter '*.mp3' |
+        ForEach-Object {
+            # Use Shell.Application COM object to read metadata
+            $folder = $shell.NameSpace($_.DirectoryName)
+            $file = $folder.ParseName($_.Name)
 
-        # Extract Artist and Title metadata (indices 13 and 21)
-        $artist = $folder.GetDetailsOf($file, 13)
-        $title  = $folder.GetDetailsOf($file, 21)
+            # Extract Artist and Title metadata (indices 13 and 21)
+            $artist = $folder.GetDetailsOf($file, 13)
+            $title  = $folder.GetDetailsOf($file, 21)
 
-        # If both Artist and Title are present, rename the file
-        if ($artist -and $title) {
-            $newName = "$artist - $title.mp3"
-            if ($PSCmdlet.ShouldProcess("Rename $_.Name to $newName")) {
-                Rename-Item $_.FullName -NewName $newName
+            # If both Artist and Title are present, rename the file
+            if ($artist -and $title) {
+                $newName = "$artist - $title.mp3"
+                if ($PSCmdlet.ShouldProcess("Rename $_.Name to $newName")) {
+                    Rename-Item $_.FullName -NewName $newName
+                }
             }
         }
+    }
+    finally {
+        [System.Runtime.InteropServices.Marshal]::ReleaseComObject($shell) | Out-Null
     }
 }
