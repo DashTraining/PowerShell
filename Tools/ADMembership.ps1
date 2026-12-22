@@ -1,4 +1,4 @@
-﻿#           _          _
+#           _          _
 #        __| |____ ___| |__
 #       / _  |__  / __| '_ \           Script: 'ADMembership.ps1'
 #      | (_| |(_| \__ \ | | |          Author: Paul 'Dash'
@@ -67,4 +67,7 @@ foreach ($SingleUser in $Users) {
         $Groups = $null
     }
     $SingleUser = $null
+
+    # Advance the progress counter so Write-Progress reflects real progress
+    $Current++
 }
