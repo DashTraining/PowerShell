@@ -5,7 +5,7 @@
 #       \__,_\__,_|___/_| |_(_)        E-mail: paul@dash.training
 #       T  R  A  I  N  I  N  G
 
-#Requires -Version 7
+#Requires -Version 7.3
 
 # Demo of ForEach-Object -Parallel
 
