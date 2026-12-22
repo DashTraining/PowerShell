@@ -12,7 +12,7 @@ Uses the "Have I Been Pwned" API to check if a password has been exposed in a da
 Documented here: https://haveibeenpwned.com/API/v3?ref=troyhunt.com#SearchingPwnedPasswordsByRange
 Does NOT expose any data outside of the local system.
 #>
-# TODO: Make the script self-contained instead of relying on Unprotect-SecureString, clear plaintext/hash material in finally, and handle API/network failures explicitly.
+# TODO: Handle API/network failures explicitly.
 # TODO: Return a structured result or use Write-Host for colors; Write-Output does not accept ForegroundColor or BackgroundColor.
 [cmdletBinding()]
 param(
@@ -24,8 +24,37 @@ param(
     [switch]$Quiet
 )
 
-$PasswordHash = -join [System.Security.Cryptography.SHA1CryptoServiceProvider]::new().ComputeHash([Text.Encoding]::Utf8.GetBytes(($Password |
-Unprotect-SecureString))).ForEach{$_.ToString("X2")}
+# Vendored from DashTools.psm1 so this script works on a fresh console; it previously
+# called Unprotect-SecureString without importing the module (which would fail).
+# from http://blogs.msdn.com/b/besidethepoint/archive/2010/09/21/decrypt-secure-strings-in-powershell.aspx
+function Unprotect-SecureString {
+    param(
+        [Parameter(ValueFromPipeline=$true,Mandatory=$true,Position=0)]
+        [System.Security.SecureString]
+        $InputObject
+    )
+
+    $marshal = [System.Runtime.InteropServices.Marshal]
+    $ptr = $marshal::SecureStringToBSTR( $InputObject )
+    $str = $marshal::PtrToStringBSTR( $ptr )
+    $marshal::ZeroFreeBSTR( $ptr )
+    Write-Output $str
+}
+
+$Plain = $Password | Unprotect-SecureString
+try {
+    $PlainChars = [char[]]$Plain
+    $PasswordHash = -join [System.Security.Cryptography.SHA1CryptoServiceProvider]::new().ComputeHash([Text.Encoding]::Utf8.GetBytes($PlainChars)).ForEach{$_.ToString("X2")}
+}
+finally {
+    # Best-effort cleanup: zero the plaintext char buffer and drop the references
+    # so the unprotected password does not linger in memory.
+    if ($PlainChars) {
+        for ($i = 0; $i -lt $PlainChars.Length; $i++) { $PlainChars[$i] = [char]0 }
+    }
+    $PlainChars = $null
+    $Plain      = $null
+}
 $Password.Dispose()
 
 $HashList     = (Invoke-WebRequest -Method Get -Uri "https://api.pwnedpasswords.com/range/$($PasswordHash.Substring(0,5))").Content.Split("`n")
