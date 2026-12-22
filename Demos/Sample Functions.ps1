@@ -1,4 +1,4 @@
-﻿function Get-VolumeInfo {
+function Get-VolumeInfo {
      # TODO: Split this grab bag into focused lesson files; each should include prerequisites, a safe invocation, expected output, and cleanup where applicable.
      <#
     .SYNOPSIS
@@ -24,10 +24,10 @@
         [string]$ComputerName = 'localhost'
     )
 
-    # TODO: Correct and explain the Win32_Volume DriveType mapping; Fixed and Removable are currently mapped to the opposite numeric values.
+    # Win32_Volume DriveType mapping: 2 = Removable, 3 = Fixed (see the Win32_Volume class documentation).
     switch ($DriveType) {
-        'Fixed'      { $DriveTypeCode = 2 }
-        'Removable'  { $DriveTypeCode = 3 }
+        'Fixed'      { $DriveTypeCode = 3 }
+        'Removable'  { $DriveTypeCode = 2 }
     }
 
     Get-WmiObject -Class Win32_Volume -ComputerName $ComputerName |
