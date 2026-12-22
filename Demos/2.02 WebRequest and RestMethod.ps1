@@ -20,7 +20,6 @@ $HtmlResult.Content
 # Validating Norwegian postal codes
 # documented here: https://developer.bring.com/api/postal-code/
 
-# use 2061 for Gardermoen
 $PostalCode = '1415'
 
 # URI, including the escaped postal code
@@ -106,5 +105,3 @@ $now = $ForecastResult.properties.timeseries[0]
 
 $InPostWeather = Invoke-RestMethod -Uri https://inpost.pl/shipx-point-data/41011/KRA305M/air_index_level -Headers @{"X-Requested-With"='XMLHttpRequest'} -Method Post
 $InPostWeather.air_sensors
-
-# 4. strings include label : value : percentage
