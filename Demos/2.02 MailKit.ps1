@@ -39,8 +39,8 @@ $MailConfig.Password = Read-Host -Prompt "Password for user $($MailConfig.User) 
 # THE FUNCTION
 
 # Put this in a module.
-# Looking for the right assemblies needs fixing. Here the paths are hard-coded
-# and appropriate for Windows Powershell. Other paths required for Core.
+# Assembly paths are resolved dynamically at runtime (see BEGIN block below),
+# so no version- or edition-specific hard-coded paths are needed.
 
 function Send-Mail {
     <#
@@ -76,17 +76,33 @@ function Send-Mail {
             (Get-Package -ProviderName NuGet -Name $Assembly).Source
         }
         
-        # TODO: Change so that paths don't need to be hard-coded
-        # TODO: Consider different environment versions
-        $PathMailKit =  'C:\Program Files\PackageManagement\NuGet\Packages\MailKit.3.3.0\lib\net48\MailKit.dll'
-        $PathMimeKit =  'C:\Program Files\PackageManagement\NuGet\Packages\MimeKit.3.4.0\lib\net48\MimeKit.dll'
-        $PathBuffers =  'C:\Program Files\PackageManagement\NuGet\Packages\System.Buffers.4.5.1\lib\net461\System.Buffers.dll'
-        [System.Reflection.Assembly]::LoadFile($PathMailKit) > $null
-        [System.Reflection.Assembly]::LoadFile($PathMimeKit) > $null
-        [System.Reflection.Assembly]::LoadFile($PathBuffers) > $null
+        # Resolve assembly paths dynamically instead of hard-coding them:
+        # PackageManagement caches NuGet packages either machine-wide
+        # (Program Files) or per-user (LOCALAPPDATA), and package versions
+        # change over time (MailKit is now on 4.x). Search both roots and
+        # pick the highest version of each DLL that is present.
+        $PackageRoots = @(
+            "$env:ProgramFiles\PackageManagement\NuGet\Packages"
+            "$env:LOCALAPPDATA\PackageManagement\NuGet\Packages"
+        ) | Where-Object { Test-Path $_ }
+        if (-not $PackageRoots) {
+            throw 'No PackageManagement NuGet package cache found. Run the SETUP section first.'
+        }
+        $AssemblyPaths = foreach ($Assembly in $RequiredAssemblies) {
+            Get-ChildItem -Path $PackageRoots -Recurse -Filter "$Assembly.dll" -ErrorAction SilentlyContinue |
+                Sort-Object {
+                    if ($_.FullName -match ([regex]::Escape($Assembly) + '\.(\d+(?:\.\d+)*)\\')) {
+                        [version]::Parse($Matches[1])
+                    } else { [version]::MinValue }
+                } -Descending |
+                Select-Object -First 1 -ExpandProperty FullName
+        }
+        foreach ($Path in $AssemblyPaths) {
+            [System.Reflection.Assembly]::LoadFile($Path) > $null
+        }
         # LoadFile doesn't work on its own. Neither does Add-Type on its own.
         # Doing both works. Why?
-        Add-Type -Path $PathMailKit,$PathMailKit,$PathBuffers
+        Add-Type -Path $AssemblyPaths
 
         # Create message object
         $Message = New-Object -TypeName MimeKit.MimeMessage
