@@ -17,6 +17,13 @@ param(
     [string]$TenantId
 )
 
+# Validate the tenant identifier up front: an empty value would otherwise
+# silently fall back to the default tenant in Get-AzAccessToken and produce
+# a confusing request URL (e.g. "https://graph.windows.net//devices?...").
+if ([string]::IsNullOrWhiteSpace($TenantId)) {
+    throw "Parameter 'TenantId' is required. Provide a valid tenant identifier (GUID or domain name)."
+}
+
 # Install the ADAL PowerShell module if not already installed
 # Uncomment the line below if you need to install the module
 # Install-Module -Name AzureAD.Standard.Preview -Force
