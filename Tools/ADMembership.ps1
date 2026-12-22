@@ -1,4 +1,4 @@
-﻿#           _          _
+#           _          _
 #        __| |____ ___| |__
 #       / _  |__  / __| '_ \           Script: 'ADMembership.ps1'
 #      | (_| |(_| \__ \ | | |          Author: Paul 'Dash'
@@ -26,8 +26,10 @@ Param (
 
 # Validate input
 if (-not (Test-Path $Path -PathType Leaf)) {
-    Write-Error "Could not open file '$Path'. Exiting."
-    exit
+    # Use 'return' instead of 'exit': 'exit' would terminate the whole
+    # PowerShell session, closing an interactive console window.
+    Write-Error "Could not open file '$Path'."
+    return
 }
 
 # Read file in first so we know how many users to process
