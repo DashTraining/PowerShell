@@ -10,6 +10,7 @@
 #################################################
 # HTML
 # Getting a simple web page
+# TODO: This live call to glasspaper.no can fail mid-class (outage or site change) and aborts the lesson; wrap it in try/catch with a skip message, or use a recorded HTML response as planned in the recorded-response TODO below.
 $HtmlResult = Invoke-WebRequest -Uri 'https://glasspaper.no' -TimeoutSec 20 -Verbose
 $HtmlResult.Content
 
@@ -37,6 +38,7 @@ if ($PostalCodeResult.valid) {
     Write-Host -F Black -B Gray "Postal code $PostalCode is valid for $($PostalCodeResult.result)."
 }
 else {
+    # TODO: Bare throw aborts the whole lesson if Bring is unreachable, the API changes, or the code is genuinely invalid; use try/catch with a skip message and a recorded postal-code response (see the recorded-response TODO above).
     throw "Postal code $PostalCode was not valid."
 }
 
@@ -50,6 +52,7 @@ if ($PostalCodeResult.valid) {
     Write-Host -F Black -B Gray "Postal code $PostalCode is valid for $($PostalCodeResult.result)."
 }
 else {
+    # TODO: Same fragility as METHOD 1: this bare throw kills the lesson on any Bring outage or API change; replace with try/catch + skip message and a recorded response.
     throw "Postal code $PostalCode was not valid."
 }
 
@@ -57,6 +60,7 @@ else {
 #################################################
 # XML response
 # World Bank API - Get information about a country
+# TODO: Live World Bank call with no error handling; any outage aborts the lesson. Use a recorded XML response for the demo, or wrap in try/catch with a skip message.
 
 $CountryCode = 'NOR'
 
@@ -85,6 +89,7 @@ $UserAgent = 'PowerShellTeachingDemo/1.0 (+https://github.com/DashTraining/Power
 
 $ForecastResult = Invoke-RestMethod -UserAgent $UserAgent -Uri $LocationForecastURI -TimeoutSec 20
 if (-not $ForecastResult.properties.timeseries) {
+    # TODO: Bare throw aborts the lesson if met.no is down or the 2.0 schema changes; use try/catch with a skip message and a recorded forecast response instead.
     throw 'Unexpected response (the API may have changed).'
 }
 
@@ -103,6 +108,7 @@ $now = $ForecastResult.properties.timeseries[0]
 # 1. find a parcel point that supports air quality monitoring
 # 2. use Edge DevTools to inspect network requests and find ID and name
 # 3. make a POST request to the air_index_level endpoint
+# TODO: This POST targets an undocumented internal InPost endpoint with no timeout and no error handling; it can break without notice. Update the endpoint/point ID when it changes, add try/catch with a skip message, and prefer a recorded response for the demo.
 
 $InPostWeather = Invoke-RestMethod -Uri https://inpost.pl/shipx-point-data/41011/KRA305M/air_index_level -Headers @{"X-Requested-With"='XMLHttpRequest'} -Method Post
 $InPostWeather.air_sensors
