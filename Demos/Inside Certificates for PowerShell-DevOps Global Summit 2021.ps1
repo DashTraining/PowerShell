@@ -1,4 +1,4 @@
-﻿#
+#
 #        _| _ __|_           Script:  'Inside Certificates.ps1'
 #       (_|(_|_)| ) .        Author:  Paul 'Dash' Wojcicki-Jarocki
 #      t r a i n i n g       Contact: paul@dash.training
@@ -296,11 +296,20 @@ New-NetFirewallRule -DisplayName 'Windows Remote Management (HTTPS-In)' `
 
 
 # Block TCP 5985 traffic and disable HTTP Listener
-Disable-NetFirewallRule -DisplayName "Windows Remote Management (HTTP-In)"
-Set-WSManInstance -ResourceURI winrm/config/listener `
-                  -SelectorSet @{Address='*';Transport='HTTP'} `
-                  -ValueSet @{Enabled='false'}
-Restart-Service WinRM
+# WARNING: this is DESTRUCTIVE and must only run INSIDE the remote session
+# (region ON_REMOTE). Running it on your local machine disables its own
+# HTTP listener and firewall rule, breaking local WinRM remoting.
+# Explicit opt-in: nothing happens unless the student types YES.
+$OptIn = Read-Host 'Block HTTP listener (TCP 5985) and restart WinRM ON THIS MACHINE? Type YES to continue'
+if ($OptIn -eq 'YES') {
+    Disable-NetFirewallRule -DisplayName "Windows Remote Management (HTTP-In)"
+    Set-WSManInstance -ResourceURI winrm/config/listener `
+                      -SelectorSet @{Address='*';Transport='HTTP'} `
+                      -ValueSet @{Enabled='false'}
+    Restart-Service WinRM
+} else {
+    Write-Warning 'Skipped: HTTP listener left enabled (this block is for the remote session only).'
+}
 
 #endregion
 
