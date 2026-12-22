@@ -1,4 +1,4 @@
-﻿#           _          _
+#           _          _
 #        __| |____ ___| |__
 #       / _  |__  / __| '_ \           Script: 'Remove-DuplicateModule.ps1'
 #      | (_| |(_| \__ \ | | |          Author: Paul 'Dash'
@@ -53,7 +53,8 @@ foreach ($m in $DuplicateModules) {
             }
             Write-Verbose "Removed $($Versions[$j].Name) version $($Versions[$j].Version)."
         } catch {
-            Write-Verbose "Could not remove $($Versions[$j].Name) version $($Versions[$j].Version)."
+            # Report failures visibly instead of hiding them behind -Verbose.
+            Write-Warning "Could not remove $($Versions[$j].Name) version $($Versions[$j].Version): $($_.Exception.Message)"
         }
     } # END for every $Version in group
     Write-Verbose "Newer version of $($Versions[-1].Name) is $($Versions[-1].Version)."
