@@ -1,4 +1,4 @@
-﻿#
+#
 #        _| _ __|_           Script:  'Inside Certificates.ps1'
 #       (_|(_|_)| ) .        Author:  Paul 'Dash' Wojcicki-Jarocki
 #      t r a i n i n g       Contact: paul@dash.training
@@ -15,7 +15,9 @@ break # Don't run top-to-bottom!
 ###############################################################################
 # besides the well-recognized Data-at-Rest and Data-in-Motion
 
-'My secret is good coffee' | ConvertTo-SecureString -AsPlainText
+'My secret is good coffee' | ConvertTo-SecureString -AsPlainText -Force
+                             # -Force is required in Windows PowerShell 5.1 when
+                             # using -AsPlainText (only optional in PowerShell 7+);
                              # the cmdlet doesn't like the fact that the string
                              # is already in memory in an unencrypted format
 
