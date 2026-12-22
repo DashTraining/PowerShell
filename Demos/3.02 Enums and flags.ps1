@@ -1,4 +1,4 @@
-﻿#Requires -Version 5
+#Requires -Version 5
 
 #
 #        _| _ __|_           Script:  '3.02 Enums and flags.ps1' 
@@ -40,9 +40,13 @@ enum DayOfWeekend {
 
 
 
+# Derive the schema search base from the domain instead of hard-coding it,
+# so the demo works in any domain (and not just the original author's).
+$SchemaSearchBase = 'CN=Schema,CN=Configuration,{0}' -f (Get-ADRootDSE).configurationNamingContext
+
 # Inspecting the CanonicalName attribute in the Active Directory Schema
 $CanonicalNameFlags = Get-ADObject -Filter "Name -eq 'Canonical-Name'" `
-                           -SearchBase 'CN=Schema,CN=Configuration,DC=ad,DC=graydaycafe,DC=com' `
+                           -SearchBase $SchemaSearchBase `
                            -Properties * |
                       Select-Object -ExpandProperty 'systemFlags'
 # Value is an integer
