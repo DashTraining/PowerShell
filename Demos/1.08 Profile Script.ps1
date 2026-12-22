@@ -1,7 +1,7 @@
 #
 #        _| _ __|_           Script:  profile.ps1
 #       (_|(_|_)| ) .        Author:  Paul 'Dash'
-#      t r a i n i n g       Contact: paul@pwsh.tv
+#      t r a i n i n g       Contact: paul@dash.training
 #
 
 # Created   2011-12-17 in Hjelmeland, Norway
