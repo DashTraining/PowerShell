@@ -117,16 +117,21 @@ function Find-InstalledProgram {
 
 
 function Watch-Service {
-    # TODO: Add timeout/cancellation and ShouldProcess, and ensure both monitoring and restart target the requested remote computer rather than restarting locally.
+    # Waits until the service stops (or the timeout expires), then restarts it on the same computer it monitors.
+    # TODO: Add ShouldProcess support and cancellation.
     [CmdletBinding()]
     param(
         # Name of the service to monitor
         [Parameter(Mandatory=$true)]
         [string]$Name,
-        [string]$ComputerName = 'localhost'
+        [string]$ComputerName = 'localhost',
+        # Maximum seconds to wait for the service to stop before giving up.
+        [ValidateRange(1, 3600)]
+        [int]$TimeoutSeconds = 60
     )
 
-    # Loop until the service stops
+    # Loop until the service stops or the timeout expires
+    $Deadline = (Get-Date).AddSeconds($TimeoutSeconds)
     do {
         # Wait
         Start-Sleep -Seconds 2
@@ -136,10 +141,16 @@ function Watch-Service {
                   Select-Object -ExpandProperty Status
 
         Write-Verbose "The $Name service is running"
-    } while ($Status -eq 'Running')
+    } while ($Status -eq 'Running' -and (Get-Date) -lt $Deadline)
 
-    # Start the service
-    Start-Service -Name $Name
+    if ($Status -eq 'Running') {
+        # Timeout expired before the service stopped; do not restart it.
+        Write-Error "Service '$Name' on '$ComputerName' was still running after $TimeoutSeconds seconds."
+        return
+    }
+
+    # Start the service on the same computer we monitored
+    Start-Service -Name $Name -ComputerName $ComputerName
 
     Write-Verbose "The $Name service has been restarted"
     # Log and quit
