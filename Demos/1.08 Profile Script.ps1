@@ -54,7 +54,9 @@ try {
 
 
 # Have some fun with the 'kill' command to prevent misuse
-Remove-Item Alias:\kill
+# SilentlyContinue: the 'kill' alias does not exist on every system (e.g. PS 7+),
+# and removing a missing alias should not error out when the profile is loaded.
+Remove-Item Alias:\kill -ErrorAction SilentlyContinue
 function kill {
     Write-Host "`n`tKILL, v. To create a vacancy without nominating a successor." -ForegroundColor Cyan
     Write-Host "`t - Ambrose Bierce in `"The Devil's Dictionary`", published 1906`n" -ForegroundColor DarkCyan
