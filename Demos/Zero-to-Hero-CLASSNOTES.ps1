@@ -1,4 +1,4 @@
-﻿#
+#
 #        _| _ __|_           Script:  'Zero-to-Hero-CLASSNOTES.ps1'
 #       (_|(_|_)| ) .        Author:  Paul 'Dash'
 #      t r a i n i n g       Contact: paul@dash.training
@@ -186,8 +186,10 @@ $x -as [string]
 $pi -as [int]
 
 # also remember variable scope
-# sample file included in ZIP to be placed in current directory
-.\scope.ps1
+# The demo file 'scope.ps1' shipped with the training ZIP and is NOT in this
+# repository, so the call below is commented out to avoid a "file not found" error.
+# Place a scope-demo script in the current directory and uncomment to follow along.
+#.\scope.ps1
 # what is the value of A now?
 $a
 
@@ -320,8 +322,10 @@ Invoke-Command { Get-WindowsEdition -online } -computerName 10.11.12.13 -Credent
 Get-ExecutionPolicy
 Get-ExecutionPolicy -List
 Set-ExecutionPolicy -ExecutionPolicy AllSigned -WhatIf
-# sample file included in ZIP to be placed in current directory
-Get-AuthenticodeSignature .\SampleSignedScript.ps1
+# The signed sample 'SampleSignedScript.ps1' shipped with the training ZIP and is
+# NOT in this repository, so the call below is commented out to avoid a
+# "file not found" error. Place the file in the current directory and uncomment.
+#Get-AuthenticodeSignature .\SampleSignedScript.ps1
 
 # to sign a script, first find a code-signing certificate
 Get-ChildItem cert:\ -Recurse -CodeSigningCert
