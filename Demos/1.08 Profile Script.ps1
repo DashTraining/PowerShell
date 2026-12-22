@@ -7,6 +7,7 @@
 # Created   2011-12-17 in Hjelmeland, Norway
 # Modified  2022-12-01 with new prompt function
 #           2024-02-01 version check around PredictionSource
+#           2026-12-22 colors derived from console background brightness
 # TODO: Separate portable profile ideas from machine-specific PSDrive paths, aliases, host colors, and Windows elevation checks; guard each optional feature independently.
 
 
@@ -93,8 +94,40 @@ if ($host.Name -like "*Visual Studio*") {
 }
 
 # Set up some colors
-# TODO: These should be based on current background color
-$VisibleFG = 'DarkYellow'
+# Derive the palette from the current console background brightness, so the
+# colors contrast on both dark and light consoles.
+function Get-Brightness {
+    param([ConsoleColor]$Color)
+    # RGB values of the 16 console colors, used to compute luminance.
+    $Rgb = @{
+        Black       = @(  0,   0,   0)
+        DarkBlue    = @(  0,   0, 128)
+        DarkGreen   = @(  0, 128,   0)
+        DarkCyan    = @(  0, 128, 128)
+        DarkRed     = @(128,   0,   0)
+        DarkMagenta = @(128,   0, 128)
+        DarkYellow  = @(128, 128,   0)
+        Gray        = @(192, 192, 192)
+        DarkGray    = @(128, 128, 128)
+        Blue        = @(  0,   0, 255)
+        Green       = @(  0, 255,   0)
+        Cyan        = @(  0, 255, 255)
+        Red         = @(255,   0,   0)
+        Magenta     = @(255,   0, 255)
+        Yellow      = @(255, 255,   0)
+        White       = @(255, 255, 255)
+    }
+    $r, $g, $b = $Rgb[$Color.ToString()]
+    return ($r * 299 + $g * 587 + $b * 114) / 1000   # perceived luminance
+}
+
+if ((Get-Brightness $hostBg) -gt 128) {
+    # Light background: darker foreground colors keep the contrast.
+    $VisibleFG = 'DarkYellow'
+} else {
+    # Dark background: brighter colors are easier to read.
+    $VisibleFG = 'Yellow'
+}
 # Do this only if running in Console and a FullLanguage session.
 # See about_Language_Modes for a detailed explanation.
 if (($host.Name -eq 'ConsoleHost') -and ($ExecutionContext.SessionState.LanguageMode -eq 'FullLanguage')) {
@@ -105,7 +138,6 @@ if (($host.Name -eq 'ConsoleHost') -and ($ExecutionContext.SessionState.Language
         1 { Set-PSReadlineOption -TokenKind String -ForegroundColor Cyan }
         2 { Set-PSReadLineOption -Colors @{String = "Cyan"; Parameter = "Gray"; Operator = "Magenta"}}
     }
-    $VisibleFG = 'Yellow'
 }
 
 
