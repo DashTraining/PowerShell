@@ -55,5 +55,8 @@ if ($response.value) {
         }
     }
 } else {
-    throw "No devices found or insufficient permissions."
+    # Reaching this branch means the API call itself succeeded (Invoke-RestMethod
+    # throws on non-success status codes such as 401/403, which surface permission
+    # problems separately), so the only cause here is an empty result set.
+    throw "No devices found in tenant '$TenantId'. If you expected devices, check the tenant identifier; permission errors are reported by Invoke-RestMethod above."
 }
