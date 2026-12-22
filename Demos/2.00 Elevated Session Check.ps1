@@ -20,7 +20,10 @@ $principal = [Security.Principal.WindowsPrincipal]::new(
 # WindowsBuiltInRole is the built-in Windows role list;
 # Administrator is the one we care about here.
 if ($principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
-    Write-Information 'Running elevated.'
+    # Write-Host so the message is visible with default preferences
+    # ($InformationPreference defaults to SilentlyContinue, which would
+    # hide a Write-Information message from students).
+    Write-Host 'Running elevated.'
 } else {
     Write-Warning 'Not running elevated. Aborting privileged work.'
 }
