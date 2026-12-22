@@ -1,4 +1,4 @@
-﻿#           _          _
+#           _          _
 #        __| |____ ___| |__
 #       / _  |__  / __| '_ \           Script: 'ADMembership.ps1'
 #      | (_| |(_| \__ \ | | |          Author: Paul 'Dash'
@@ -52,7 +52,12 @@ foreach ($SingleUser in $Users) {
             # Try to get group membership
             # using LDAP_MATCHING_RULE_IN_CHAIN described in
             # https://docs.microsoft.com/en-us/windows/win32/adsi/search-filter-syntax?redirectedfrom=MSDN#operators
-            $Groups = Get-ADGroup -LDAPFilter ("(member:1.2.840.113556.1.4.1941:={0})" -f $SingleDN) -ErrorAction Stop
+            # Escape LDAP filter special characters in the DN first (RFC 4515):
+            # backslash, asterisk and parentheses must be hex-escaped, otherwise
+            # they break or alter the filter. Backslash is escaped first so the
+            # escape sequences added below are not re-escaped.
+            $EscapedDN = $SingleDN -replace '\\', '\5c' -replace '\*', '\2a' -replace '\(', '\28' -replace '\)', '\29'
+            $Groups = Get-ADGroup -LDAPFilter ("(member:1.2.840.113556.1.4.1941:={0})" -f $EscapedDN) -ErrorAction Stop
         } catch {
             Write-Warning "Couldn't get group membership for '$SingleUser'."
         }
