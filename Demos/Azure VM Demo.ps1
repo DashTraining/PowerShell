@@ -10,11 +10,24 @@
 
 # TODO: expand with more examples of VM management
 
-# Install required Azure modules if needed
-Install-Module Az
+param(
+    # Optional subscription to connect to. If omitted, Connect-AzAccount
+    # lets you pick the subscription interactively (or uses the current context).
+    [string] $SubscriptionId
+)
+
+# Install required Azure modules only if they are not already available
+if (-not (Get-Module -ListAvailable -Name Az)) {
+    Install-Module Az
+}
 
 # Connect to Azure Tenant
-Connect-AzAccount -Subscription '<YOUR SUBSCRIPTION ID HERE>'
+if ($SubscriptionId) {
+    Connect-AzAccount -Subscription $SubscriptionId
+}
+else {
+    Connect-AzAccount
+}
 Get-AzSubscription
 
 # Validate connection
@@ -40,13 +53,29 @@ Get-AzVMImageOffer -Location $Loc -PublisherName 'MicrosoftWindowsServer'
 Get-AzVMImageSKU   -Location $Loc -PublisherName 'MicrosoftWindowsServer' -Offer 'WindowsServer'
 
 
+# Names of pre-existing networking resources this demo relies on.
+# These are tenant-specific: adjust them to match your own environment
+# (or create equivalents) before running the demo.
+$InfraResourceGroup = 'rg-GDC-INFRA-Networking'
+$VnetName           = 'vnet-GDC-HQ-WestEurope'
+$NSGName            = 'nsg-GDC-HQ-WestEurope-FrontEnd'
+
 # The proper way to create a VM:
 #region CreateTheVM
 # Create networking for the VM
 # (this relies on an existing 'Demo' v-net, 'FrontEnd' subnet, and 'nsg-gdc-common' Network Security Group)
-$DemoVnet = Get-AzVirtualNetwork -ResourceGroupName 'rg-GDC-INFRA-Networking'
+$DemoVnet = Get-AzVirtualNetwork -ResourceGroupName $InfraResourceGroup
+if (-not $DemoVnet) {
+    throw "Resource group '$InfraResourceGroup' (or its virtual network) was not found. Update `$InfraResourceGroup, `$VnetName and `$NSGName for your tenant."
+}
 $FrontEndSubnet = $DemoVnet.Subnets | Where-Object Name -eq 'FrontEnd'
-$CommonNSG = Get-AzNetworkSecurityGroup -ResourceGroupName 'rg-GDC-INFRA-Networking' -Name 'nsg-GDC-HQ-WestEurope-FrontEnd'
+if (-not $FrontEndSubnet) {
+    throw "Virtual network '$($DemoVnet.Name)' has no 'FrontEnd' subnet. Adjust the demo or create one."
+}
+$CommonNSG = Get-AzNetworkSecurityGroup -ResourceGroupName $InfraResourceGroup -Name $NSGName
+if (-not $CommonNSG) {
+    throw "Network security group '$NSGName' was not found in '$InfraResourceGroup'. Update `$NSGName for your tenant."
+}
 
 $VMAddress = New-AzPublicIpAddress -ResourceGroupName $RGName `
                                    -Location $Loc `
@@ -81,9 +110,9 @@ New-AzVM -ResourceGroupName  'rg-Demo-2' `
          -Size               'Basic_A0' `
          -Image              'Win2016Datacenter' `
          -Credential         (Get-Credential) `
-         -VirtualNetworkName 'vnet-GDC-HQ-WestEurope' `
+         -VirtualNetworkName $VnetName `
          -SubnetName         'FrontEnd' `
-         -SecurityGroupName  'nsg-GDC-HQ-WestEurope-FrontEnd'
+         -SecurityGroupName  $NSGName
 
          #-OutVariable vm
 #endregion
@@ -135,4 +164,9 @@ $UptimeQuery.Results
 
 
 # Clean up
+# Remove the standalone data disk first (best effort - it may not exist)
+Remove-AzDisk -ResourceGroupName $RGName -Name 'Demo-Win-2_DataDisk' -Force -ErrorAction SilentlyContinue
+
+# Remove the demo resource groups (rg-Demo-2 is created by the 'SimpleParameterSet' region)
 Remove-AzResourceGroup -Name $RGName -Force
+Remove-AzResourceGroup -Name 'rg-Demo-2' -Force -ErrorAction SilentlyContinue
