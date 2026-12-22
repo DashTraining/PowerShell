@@ -1,4 +1,4 @@
-﻿#
+#
 #        _| _ __|_           Script:  'Inside Certificates.ps1'
 #       (_|(_|_)| ) .        Author:  Paul 'Dash' Wojcicki-Jarocki
 #      t r a i n i n g       Contact: paul@dash.training
@@ -420,7 +420,11 @@ $WebSiteCert = New-Object SSLVerifier.Core.Default.ServerEntry 'test.GrayDayCafe
 
 $SSLVerifierConfig = New-Object SSLVerifier.Core.Default.CertProcessorConfig
 $SSLVerifierConfig
-$SSLVerifierConfig.SslProtocolsToUse += [System.Security.Authentication.SslProtocols]::Tls13
+# Tls13 only exists in newer .NET versions (PowerShell 7+ / .NET Framework 4.8+);
+# guard the enum lookup so this demo doesn't throw on Windows PowerShell 5.1
+if ([System.Enum]::GetNames([System.Security.Authentication.SslProtocols]) -contains 'Tls13') {
+    $SSLVerifierConfig.SslProtocolsToUse += [System.Security.Authentication.SslProtocols]::Tls13
+}
 
 $SSLVerifier = New-Object SSLVerifier.Core.Processor.CertProcessor $SSLVerifierConfig
 $SSLVerifier.StartScan($WebSiteCert)
