@@ -1,4 +1,4 @@
-﻿#           _          _
+#           _          _
 #        __| |____ ___| |__
 #       / _  |__  / __| '_ \           Script: 'Remove-DuplicateModule.ps1'
 #      | (_| |(_| \__ \ | | |          Author: Paul 'Dash'
@@ -13,7 +13,7 @@
 # TODO: Add SupportsShouldProcess, distinguish side-by-side copies across module paths/scopes, and report uninstall failures rather than hiding them behind verbose output.
 # TODO: Provide a dry-run example with a disposable module fixture so this is safe to teach and verify.
 
-[cmdletbinding()]
+[CmdletBinding(SupportsShouldProcess = $true)]
 param(
     # Generates output object with Name and Version of removed module
     [switch]$OutputRemovedModule
@@ -45,15 +45,18 @@ foreach ($m in $DuplicateModules) {
 
     $Versions = $m.Group | Sort-Object Version
     for ($j = 0; $j -lt $Versions.Count -1; $j++) {
-        try {
-            Uninstall-Module -Name $Versions[$j].Name -RequiredVersion $Versions[$j].Version -Force -ErrorAction Stop | Out-Null
-            if ($OutputRemovedModule) { # otherwise stay quiet
-                New-Object PSCustomObject -Property @{ 'Name'    = $Versions[$j].Name;
-                                                       'Version' = $Versions[$j].Version }
+        # Confirm before removing anything; supports -WhatIf / -Confirm.
+        if ($PSCmdlet.ShouldProcess("$($Versions[$j].Name) version $($Versions[$j].Version)", 'Uninstall-Module')) {
+            try {
+                Uninstall-Module -Name $Versions[$j].Name -RequiredVersion $Versions[$j].Version -Force -ErrorAction Stop | Out-Null
+                if ($OutputRemovedModule) { # otherwise stay quiet
+                    New-Object PSCustomObject -Property @{ 'Name'    = $Versions[$j].Name;
+                                                           'Version' = $Versions[$j].Version }
+                }
+                Write-Verbose "Removed $($Versions[$j].Name) version $($Versions[$j].Version)."
+            } catch {
+                Write-Verbose "Could not remove $($Versions[$j].Name) version $($Versions[$j].Version)."
             }
-            Write-Verbose "Removed $($Versions[$j].Name) version $($Versions[$j].Version)."
-        } catch {
-            Write-Verbose "Could not remove $($Versions[$j].Name) version $($Versions[$j].Version)."
         }
     } # END for every $Version in group
     Write-Verbose "Newer version of $($Versions[-1].Name) is $($Versions[-1].Version)."
