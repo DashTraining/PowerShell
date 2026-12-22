@@ -1,15 +1,16 @@
 #           _          _
 #        __| |____ ___| |__
-#       / _  |__  / __| '_ \           Script: 'ADMembership.ps1'
+#       / _  |__  / __| '_ \           Script: 'Get-EntraIdDevice.ps1'
 #      | (_| |(_| \__ \ | | |          Author: Paul 'Dash'
 #       \__,_\__,_|___/_| |_(_)        E-mail: paul@dash.training
 #       T  R  A  I  N  I  N  G
 
-# November 2024
+# Valid in November 2024
+# Azure AD Graph was fully retired August 31, 2025
+# Kept for archival purposes ONLY
 
-# Shows how "OLD" API can still be used to access device information in EntraID
+# Shows how an API can be used to access device information in EntraID
 # with regular user permissions, without providing any admin consent
-# TODO: Add paging, API-error handling, and a small sanitized sample response so learners can understand the transformation without tenant access.
 
 [cmdletBinding()]
 param(
@@ -55,5 +56,5 @@ if ($response.value) {
         }
     }
 } else {
-    throw "No devices found or insufficient permissions."
+    throw "No devices found or insufficient permissions."
 }
