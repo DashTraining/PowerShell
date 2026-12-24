@@ -7,7 +7,8 @@
 
 # Module 'HyperVTools'
 # associated with manifest 'HyperVTools.psd1'
-# TODO: Add an isolated Hyper-V lab walkthrough and Pester coverage before presenting recovery as a teaching example; include failure injection and rollback for partial VM repair.
+# See HyperVTools-Lab.md for the isolated lab walkthrough and HyperVTools.Tests.ps1
+# for the automated coverage of the recovery tooling.
 
 
 # .SYNOPSIS
@@ -158,7 +159,7 @@ function getVMGenerationFromDisk {
     }
 }
 
-function selectVMRecoverySwitch {
+function Select-VMRecoverySwitch {
     [CmdletBinding()]
     param(
         [string]$SwitchName
@@ -192,7 +193,7 @@ function selectVMRecoverySwitch {
     $switches[[int]$selection - 1].Name
 }
 
-function replaceByteSequence {
+function Replace-ByteSequence {
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)]
@@ -228,7 +229,7 @@ function replaceByteSequence {
     $Bytes
 }
 
-function updateVMBinaryIdentity {
+function Update-VMBinaryIdentity {
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)]
@@ -248,6 +249,9 @@ function updateVMBinaryIdentity {
     )
 
     $bytes = [System.IO.File]::ReadAllBytes($Path)
+    if ($bytes.Length -eq 0) {
+        return   # Empty files carry no identity to patch (and -Bytes rejects empty arrays).
+    }
 
     $patterns = @(
         @{ Find = $OldGuid.ToByteArray(); Replace = $NewGuid.ToByteArray() },
@@ -266,7 +270,7 @@ function updateVMBinaryIdentity {
     [System.IO.File]::WriteAllBytes($Path, $bytes)
 }
 
-function renameVMRecoveryArtifacts {
+function Rename-VMRecoveryArtifacts {
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)]
