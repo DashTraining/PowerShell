@@ -20,7 +20,10 @@ $principal = [Security.Principal.WindowsPrincipal]::new(
 # WindowsBuiltInRole is the built-in Windows role list;
 # Administrator is the one we care about here.
 if ($principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
+    Write-Output $true
+    # this message will not be seen unless InformationPreference is changed
     Write-Information 'Running elevated.'
 } else {
+    Write-Output $false
     Write-Warning 'Not running elevated. Aborting privileged work.'
 }
