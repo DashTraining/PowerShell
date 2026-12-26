@@ -42,7 +42,13 @@ if (!(Test-Path Variable:\Documents)) {
 }
 
 # Make a drive for running demos.
-$null = New-PSDrive -Name 'PS'  -PSProvider FileSystem -Root "$Documents\..\Projects\Training\PowerShell"
+# The demo repo location is machine-specific, so only create the PS: drive
+# when the path exists; otherwise the Set-Location catch below falls back to
+# the Documents folder instead of the profile erroring on student machines.
+$DemoRoot = Join-Path $Documents '..\Projects\Training\PowerShell'
+if (Test-Path $DemoRoot) {
+    $null = New-PSDrive -Name 'PS' -PSProvider FileSystem -Root $DemoRoot
+}
 
 # Switch to PS: drive for demos.
 try {
